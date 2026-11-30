@@ -1,25 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Blue and white — matches the blue (#1D4ED8/#1E3A8A) already used on the
-/// website's own booking widget. Names kept as-is (himalayanGreen etc.) to
-/// avoid a 20-file rename — only the color *values* changed.
+/// Red/gold/green — matches the website's own theme (#A84343/#2B2B2B/
+/// #C99A35 etc.), ported over when the website moved off its old blue
+/// design. Names kept as-is (himalayanGreen etc.) to avoid a 20-file
+/// rename — only the color *values* changed, same as the last time this
+/// palette was swapped.
 class AppColors {
   const AppColors._();
 
-  static const himalayanGreen = Color(0xFF1D4ED8); // primary / CTA (blue)
-  static const himalayanGreenDark = Color(0xFF1E3A8A); // headings / dark text
-  static const himalayanGreenLight = Color(0xFF3B82F6);
-  static const saffron = Color(0xFFF2B705); // accent, used sparingly
+  static const himalayanGreen = Color(0xFFA84343); // primary / CTA (red)
+  static const himalayanGreenDark = Color(0xFF2B2B2B); // headings / dark text (charcoal)
+  static const himalayanGreenLight = Color(0xFFC99A35); // gold, used in gradients against the dark heading color
+  static const saffron = Color(0xFFE4B652); // accent, used sparingly
   static const cloudWhite = Color(0xFFFFFFFF);
-  static const mist = Color(0xFFEFF6FF); // subtle fills, skeletons
-  static const stoneGrey = Color(0xFF64748B);
-  static const stoneGreyLight = Color(0xFFCBD5E1);
-  static const errorRed = Color(0xFFB3261E);
-  static const starGold = Color(0xFFF2B705);
+  static const mist = Color(0xFFF3EADB); // subtle fills, skeletons (sand)
+  static const stoneGrey = Color(0xFF5E5A53);
+  static const stoneGreyLight = Color(0xFFDDCFB6);
+  static const errorRed = Color(0xFF8E3535);
+  static const starGold = Color(0xFFE4B652);
   // Muted green success accent (confirmed bookings, success states) — used
   // selectively, same role as the design brief's oklch(0.44 0.095 158).
-  static const success = Color(0xFF2F8F5B);
+  static const success = Color(0xFF4F6F52);
 }
 
 /// A small consistent spacing scale, so padding/gaps read as one system
@@ -61,11 +63,13 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.cloudWhite,
       splashFactory: InkSparkle.splashFactory,
-      // DM Sans throughout, per the design system brief. Setting it here
-      // (rather than per-widget) means every ad-hoc TextStyle(...) already
-      // scattered across the screens — most of which don't set their own
-      // fontFamily — picks it up automatically via DefaultTextStyle.
-      fontFamily: GoogleFonts.dmSans().fontFamily,
+      // Montserrat throughout, matching the website's body font. Setting it
+      // here (rather than per-widget) means every ad-hoc TextStyle(...)
+      // already scattered across the screens — most of which don't set
+      // their own fontFamily — picks it up automatically via
+      // DefaultTextStyle. Heading-level roles override to Playfair Display
+      // below, matching the website's serif headings.
+      fontFamily: GoogleFonts.montserrat().fontFamily,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.cloudWhite,
         foregroundColor: AppColors.himalayanGreenDark,
@@ -199,26 +203,32 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      textTheme: const TextTheme(
+      textTheme: TextTheme(
         displaySmall: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontWeight: FontWeight.w700,
           color: AppColors.himalayanGreenDark,
           letterSpacing: -0.5,
         ),
         headlineMedium: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontWeight: FontWeight.w700,
           color: AppColors.himalayanGreenDark,
           letterSpacing: -0.3,
         ),
         headlineSmall: TextStyle(
-          fontWeight: FontWeight.w700,
+          fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontWeight: FontWeight.w600,
           color: AppColors.himalayanGreenDark,
         ),
-        titleLarge: TextStyle(fontWeight: FontWeight.w700),
-        titleMedium: TextStyle(fontWeight: FontWeight.w600),
-        bodyLarge: TextStyle(height: 1.4),
-        bodyMedium: TextStyle(height: 1.4, color: AppColors.stoneGrey),
-        labelLarge: TextStyle(fontWeight: FontWeight.w700),
+        titleLarge: TextStyle(
+          fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: const TextStyle(fontWeight: FontWeight.w600),
+        bodyLarge: const TextStyle(height: 1.4),
+        bodyMedium: const TextStyle(height: 1.4, color: AppColors.stoneGrey),
+        labelLarge: const TextStyle(fontWeight: FontWeight.w700),
       ),
     );
   }
