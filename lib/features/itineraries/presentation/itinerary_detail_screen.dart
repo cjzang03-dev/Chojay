@@ -428,6 +428,14 @@ class _BookingTermsTab extends StatelessWidget {
         _TermBullet('Deposit amount and when it\'s due'),
         _TermBullet('Cancellation policy'),
         _TermBullet('Refund terms'),
+        SizedBox(height: 10),
+        Text(
+          'If the operator doesn\'t give you their own terms in writing, our '
+          'standard refund policy applies: a full refund if you cancel 30 '
+          'days or more before arrival. See Profile → Privacy & account → '
+          'Refund Policy.',
+          style: TextStyle(height: 1.5, color: AppColors.stoneGrey),
+        ),
       ],
     );
   }

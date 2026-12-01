@@ -773,4 +773,61 @@ drop trigger if exists prune_security_events on public.security_events;
 create trigger prune_security_events after insert on public.security_events
   for each statement execute function public.prune_security_events();
 
+-- ── 15. Operators stay hidden until an admin approves them ───────────────────
+-- A new operator's listing starts as 'pending' and only an admin's approval
+-- (on the website's verification page) makes it 'active'. Listings of
+-- operators who aren't approved yet are hidden now, and travellers can only
+-- read active listings (operators always see their own; admins see all).
+create or replace function public.guard_listing_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.status := 'pending';
+  elsif new.status is distinct from old.status and new.status is distinct from 'pending' then
+    raise exception 'Only an admin can approve a listing' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+do $$
+declare
+  spec record;
+begin
+  for spec in select * from (values ('agency_listings', 'profile_id'), ('guide_listings', 'user_id')) as t(tbl, owner_col) loop
+    if (select count(*) from information_schema.columns where table_schema = 'public'
+        and table_name = spec.tbl and column_name in ('status', spec.owner_col)) < 2 then
+      raise notice 'Skipped listing guard: %.status or %.% not found', spec.tbl, spec.tbl, spec.owner_col;
+      continue;
+    end if;
+    execute format('drop trigger if exists guard_listing_status on public.%I', spec.tbl);
+    execute format('create trigger guard_listing_status before insert or update on public.%I '
+                   'for each row execute function public.guard_listing_status()', spec.tbl);
+    -- Hide listings that went live before their owner was approved.
+    execute format(
+      'update public.%I l set status = ''pending'' where l.status = ''active'' and not exists ('
+      'select 1 from public.profiles p where p.id = l.%I and p.verification_status = ''approved'')',
+      spec.tbl, spec.owner_col);
+  end loop;
+
+  -- Travellers can read only active operator listings. Added as a
+  -- restrictive rule, so it narrows whatever read rules already exist.
+  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname = 'public' and c.relname = 'agency_listings' and c.relrowsecurity) then
+    drop policy if exists "Only approved operators are visible" on public.agency_listings;
+    create policy "Only approved operators are visible" on public.agency_listings
+      as restrictive for select
+      using (status = 'active' or profile_id = auth.uid() or public.is_admin_caller());
+  else
+    raise notice 'agency_listings not found, or its row-level security is off (the CHECK script flags that)';
+  end if;
+end $$;
+
 commit;
