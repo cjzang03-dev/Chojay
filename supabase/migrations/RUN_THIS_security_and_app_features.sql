@@ -437,6 +437,12 @@ begin
   new.operator_id := v_operator;
   new.status := 'pending_proof';
 
+  -- A proof must be a file in the payer's own folder (see section 13).
+  if new.proof_url is not null and (tg_op = 'INSERT' or new.proof_url is distinct from old.proof_url)
+     and new.proof_url not like auth.uid()::text || '/%' then
+    raise exception 'Payment proof must be your own upload' using errcode = '42501';
+  end if;
+
   if tg_op = 'INSERT' then
     new := jsonb_populate_record(new, jsonb_build_object(
       'operator_payout_amount', null, 'payout_status', null, 'verified_at', null, 'verified_by', null));
@@ -472,7 +478,13 @@ begin
   select profile_id, coalesce(advance_payment_percent, 50) into v_owner, v_percent
     from public.local_businesses where id = new.business_id;
   if auth.uid() = v_owner then
-    return new;  -- the business manages its own bookings
+    -- The business manages its own bookings, but a proof is always the guest's upload.
+    if tg_op = 'UPDATE' and new.payment_proof_path is distinct from old.payment_proof_path
+       and new.payment_proof_path is not null
+       and new.payment_proof_path not like new.customer_id::text || '/%' then
+      raise exception 'Payment proof must be the guest''s own upload' using errcode = '42501';
+    end if;
+    return new;
   end if;
 
   if tg_op = 'INSERT' then
@@ -525,6 +537,10 @@ begin
   if new.payment_status is distinct from old.payment_status and new.payment_status <> 'pending_proof' then
     raise exception 'Only the business can mark a deposit as paid' using errcode = '42501';
   end if;
+  if new.payment_proof_path is distinct from old.payment_proof_path
+     and new.payment_proof_path not like auth.uid()::text || '/%' then
+    raise exception 'Payment proof must be your own upload' using errcode = '42501';
+  end if;
   if new.status is distinct from old.status and new.status <> 'cancelled' then
     raise exception 'Only the business can confirm a booking' using errcode = '42501';
   end if;
@@ -544,10 +560,16 @@ begin
   if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
     return new;
   end if;
-  if auth.uid() = new.guide_id then
+  -- The guide/agency who was paid may confirm it, but not re-point the row.
+  if tg_op = 'UPDATE' and auth.uid() = old.guide_id and auth.uid() is distinct from old.tourist_id then
+    if new.tourist_id is distinct from old.tourist_id or new.guide_id is distinct from old.guide_id
+       or new.amount is distinct from old.amount or new.proof_url is distinct from old.proof_url then
+      raise exception 'Only the payment status can be changed' using errcode = '42501';
+    end if;
     return new;
   end if;
-  if new.tourist_id is distinct from auth.uid() then
+  -- Everyone else is the payer, acting on their own row only.
+  if new.tourist_id is distinct from auth.uid() or (tg_op = 'UPDATE' and old.tourist_id is distinct from auth.uid()) then
     raise exception 'You can only record your own payment' using errcode = '42501';
   end if;
   if new.status is distinct from 'pending_proof' then
@@ -555,6 +577,10 @@ begin
   end if;
   if tg_op = 'UPDATE' and (new.amount is distinct from old.amount or new.guide_id is distinct from old.guide_id) then
     raise exception 'The payment amount can''t be changed' using errcode = '42501';
+  end if;
+  if new.proof_url is not null and (tg_op = 'INSERT' or new.proof_url is distinct from old.proof_url)
+     and new.proof_url not like auth.uid()::text || '/%' then
+    raise exception 'Payment proof must be your own upload' using errcode = '42501';
   end if;
   return new;
 end;
@@ -597,7 +623,7 @@ begin
         array['local_businesses.profile_id', 'local_businesses.advance_payment_percent'],
         array['local_business_items.price', 'local_business_items.has_breakfast_addon', 'local_business_items.breakfast_addon_price', 'local_business_items.name', 'local_business_items.business_id']),
       ('payments', 'guard_legacy_payment', 'insert or update',
-        array['tourist_id', 'guide_id', 'amount', 'status'], null, null),
+        array['tourist_id', 'guide_id', 'amount', 'status', 'proof_url'], null, null),
       ('bookings', 'guard_legacy_booking_payment', 'update',
         array['tourist_id', 'agency_id', 'payment_status', 'deposit_paid'], null, null)
     ) as t(tbl, fn, events, cols, extra1, extra2)
@@ -621,30 +647,80 @@ end $$;
 
 -- ── 13. Who can open a payment screenshot ───────────────────────────────────
 -- The payment-proofs bucket is private now, so a screenshot opens only through
--- a short-lived link, and only for: the person who uploaded it, an admin, the
--- guide/agency on that payment, or the business on that local booking.
--- (Older rows saved a long-lived link instead of a path; those keep working
--- until they expire.)
+-- a short-lived link, and only for: the person who uploaded it (files sit in a
+-- folder named after their account), an admin, the guide/agency on that
+-- payment, or the business on that local booking. Access is worked out from
+-- where the file sits, so nobody can gain access by pointing their own
+-- booking at someone else's file. (Older rows saved a long-lived link instead
+-- of a path; the website re-signs those from their path.)
 drop policy if exists "jib payment proofs read" on storage.objects;
+drop policy if exists "jib payment proofs upload" on storage.objects;
+create policy "jib payment proofs upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'payment-proofs' and (storage.foldername(name))[1] = auth.uid()::text);
 do $$
 declare
   v_parts text[] := array[
     '(storage.foldername(name))[1] = auth.uid()::text',
     'public.is_admin_caller()'];
 begin
+  -- Guide/agency payments: the payee, for a proof in the payer's own folder.
   if (select count(*) from information_schema.columns where table_schema = 'public'
       and table_name = 'payments' and column_name in ('proof_url', 'guide_id', 'tourist_id')) = 3 then
-    v_parts := array_append(v_parts, 'exists (select 1 from public.payments p where p.proof_url = storage.objects.name and auth.uid() in (p.guide_id, p.tourist_id))');
+    v_parts := array_append(v_parts,
+      'exists (select 1 from public.payments p where p.guide_id = auth.uid() '
+      'and p.tourist_id::text = (storage.foldername(name))[1] '
+      'and (p.proof_url = storage.objects.name '
+      '     or p.proof_url like ''%/object/sign/payment-proofs/'' || storage.objects.name || ''?%''))');
   end if;
   if (select count(*) from information_schema.columns where table_schema = 'public'
-      and table_name = 'local_bookings' and column_name in ('payment_proof_path', 'business_id', 'customer_id')) = 3
+      and table_name = 'local_bookings' and column_name in ('business_id', 'customer_id')) = 2
      and to_regclass('public.local_businesses') is not null then
-    v_parts := array_append(v_parts, 'exists (select 1 from public.local_bookings b join public.local_businesses lb on lb.id = b.business_id where b.payment_proof_path = storage.objects.name and auth.uid() in (b.customer_id, lb.profile_id))');
+    -- Local bookings, current layout <guest>/<booking>/file: the business.
+    v_parts := array_append(v_parts,
+      'exists (select 1 from public.local_bookings b join public.local_businesses lb on lb.id = b.business_id '
+      'where b.id::text = (storage.foldername(name))[2] and b.customer_id::text = (storage.foldername(name))[1] '
+      'and lb.profile_id = auth.uid())');
+    -- Local bookings, older layout <booking>/file: the guest and the business.
+    v_parts := array_append(v_parts,
+      'exists (select 1 from public.local_bookings b join public.local_businesses lb on lb.id = b.business_id '
+      'where b.id::text = (storage.foldername(name))[1] and auth.uid() in (b.customer_id, lb.profile_id))');
   end if;
   execute format(
     'create policy "jib payment proofs read" on storage.objects for select to authenticated '
     'using (bucket_id = %L and (%s))',
     'payment-proofs', array_to_string(v_parts, ' or '));
+end $$;
+
+-- ── 13b. Businesses can't mark themselves verified ───────────────────────────
+-- Only an admin (through the website's admin page) approves or rejects a
+-- local business; owners can only (re)submit it as pending.
+create or replace function public.guard_local_business_verification()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.verification_status := 'pending';
+  elsif new.verification_status is distinct from old.verification_status
+        and new.verification_status is distinct from 'pending' then
+    raise exception 'Only an admin can approve or reject a business' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'local_businesses' and column_name = 'verification_status') then
+    drop trigger if exists guard_local_business_verification on public.local_businesses;
+    create trigger guard_local_business_verification before insert or update on public.local_businesses
+      for each row execute function public.guard_local_business_verification();
+  end if;
 end $$;
 
 -- ── 14. Suspicious-activity log ─────────────────────────────────────────────
