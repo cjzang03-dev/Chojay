@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_dialog.dart';
 import '../../itineraries/data/itineraries_providers.dart';
@@ -77,10 +78,27 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'By continuing you agree to our Terms and Privacy Policy.',
-                      style: TextStyle(fontSize: 12, color: AppColors.stoneGrey),
-                      textAlign: TextAlign.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text(
+                          'By continuing you agree to our ',
+                          style: TextStyle(fontSize: 12, color: AppColors.stoneGrey),
+                        ),
+                        _InlineLink(
+                          label: 'Terms of Use',
+                          onTap: () => openExternal(context, SiteLinks.terms),
+                        ),
+                        const Text(' and ',
+                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
+                        _InlineLink(
+                          label: 'Privacy Policy',
+                          onTap: () => openExternal(context, SiteLinks.privacy),
+                        ),
+                        const Text('.',
+                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
+                      ],
                     ),
                     const Spacer(),
                     TextButton(
@@ -100,6 +118,36 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Underlined text link sized for a 48dp tap target.
+class _InlineLink extends StatelessWidget {
+  const _InlineLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      link: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.himalayanGreen,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
       ),
     );
   }
