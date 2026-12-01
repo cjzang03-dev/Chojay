@@ -1,6 +1,42 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'favorites_repository.dart';
+import 'saved_operators_repository.dart';
+
+final savedOperatorsRepositoryProvider = Provider<SavedOperatorsRepository>((ref) {
+  return SavedOperatorsRepository();
+});
+
+/// The signed-in tourist's saved operator IDs, toggled optimistically the
+/// same way as saved itineraries below.
+final savedOperatorIdsProvider =
+    AsyncNotifierProvider<SavedOperatorIdsNotifier, Set<String>>(
+  SavedOperatorIdsNotifier.new,
+);
+
+class SavedOperatorIdsNotifier extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() {
+    return ref.watch(savedOperatorsRepositoryProvider).fetchIds();
+  }
+
+  Future<void> toggle(String operatorId) async {
+    final repo = ref.read(savedOperatorsRepositoryProvider);
+    final previous = state.valueOrNull ?? <String>{};
+    final isSaved = previous.contains(operatorId);
+    state = AsyncData(isSaved ? ({...previous}..remove(operatorId)) : {...previous, operatorId});
+    try {
+      if (isSaved) {
+        await repo.remove(operatorId);
+      } else {
+        await repo.add(operatorId);
+      }
+    } catch (_) {
+      state = AsyncData(previous);
+      rethrow;
+    }
+  }
+}
 
 final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
   return FavoritesRepository();
