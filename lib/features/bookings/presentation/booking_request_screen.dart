@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../chat/data/chat_providers.dart';
-import '../../chat/presentation/chat_thread_screen.dart';
 import '../../itineraries/domain/itinerary.dart';
 import '../data/bookings_providers.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
 import '../../../core/widgets/country_field.dart';
+import '../../home/presentation/home_shell.dart';
 
 /// Build order step 5: pick an operator from the approved list (already
 /// done on the detail screen), show the itinerary's indicative price as-is
@@ -86,49 +85,24 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             travelerCount: _travelerCount,
             indicativePriceSnapshot: widget.itinerary.indicativePrice,
             notes: notes,
+            itineraryTitle: widget.itinerary.title,
           );
       ref.invalidate(myBookingsProvider);
       if (!mounted) return;
 
-      // Best-effort: the quote request itself already succeeded above, so
-      // a hiccup here shouldn't block the user — fall back to a plain
-      // confirmation instead of opening the thread.
-      try {
-        final chatRepository = ref.read(chatRepositoryProvider);
-        final conversationId =
-            await chatRepository.startOrGetConversation(widget.operator.profileId);
-        final dateLabel =
-            '${travelStartDate.year}-${travelStartDate.month.toString().padLeft(2, '0')}-${travelStartDate.day.toString().padLeft(2, '0')}';
-        await chatRepository.sendMessage(
-          conversationId: conversationId,
-          receiverId: widget.operator.profileId,
-          content: 'New booking request: "${widget.itinerary.title}" — '
-              '$dateLabel, $_travelerCount traveler(s), $_nationality passport. '
-              '${widget.itinerary.indicativePrice ?? ''} sample price — '
-              'let\'s confirm exact details here.',
-        );
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(
-              conversationId: conversationId,
-              otherUserId: widget.operator.profileId,
-              otherDisplayName: widget.operator.displayName,
-            ),
+      if (!mounted) return;
+
+      // Show the request where trips live: My trips.
+      ref.read(homeTabProvider.notifier).state = homeTabMyTrips;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          content: Text(
+            'Request sent to ${widget.operator.displayName}. You\'ll find it in My trips.',
           ),
-        );
-      } catch (_) {
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Quote request sent to ${widget.operator.displayName}. '
-              'Track it in the My trips tab.',
-            ),
-          ),
-        );
-      }
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -52,7 +52,7 @@ class BookingRequest {
       indicativePriceSnapshot: json['indicative_price_snapshot'] as String?,
       notes: json['notes'] as String?,
       status: json['status'] as String? ?? 'requested',
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       itineraryTitle: itinerary?['title'] as String?,
       itineraryCoverPhotoUrl: itinerary?['cover_photo_url'] as String?,
       operatorName: (operatorProfile?['full_name'] as String?)?.trim().isNotEmpty == true

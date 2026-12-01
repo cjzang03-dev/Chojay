@@ -91,7 +91,7 @@ class OperatorsRepository {
       for (final r in withText)
         OperatorFeedback(
           comment: (r['comment'] as String).trim(),
-          createdAt: DateTime.parse(r['created_at'] as String),
+          createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
           travellerFirstName: firstNames[r['tourist_id']],
           itineraryTitle: (r['itineraries'] as Map<String, dynamic>?)?['title'] as String?,
         ),

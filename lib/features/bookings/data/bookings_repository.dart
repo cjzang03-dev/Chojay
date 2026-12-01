@@ -13,20 +13,33 @@ class BookingsRepository {
     required int travelerCount,
     String? indicativePriceSnapshot,
     String? notes,
+    String? itineraryTitle,
   }) async {
     final touristId = supabase.auth.currentUser?.id;
     if (touristId == null) {
       throw StateError('Must be signed in to request a booking.');
     }
+    final date = travelStartDate.toIso8601String().split('T').first;
     await supabase.from('itinerary_bookings').insert({
       'itinerary_id': itineraryId,
       'operator_id': operatorId,
       'tourist_id': touristId,
-      'travel_start_date': travelStartDate.toIso8601String().split('T').first,
+      'travel_start_date': date,
       'traveler_count': travelerCount,
       'indicative_price_snapshot': indicativePriceSnapshot,
       'notes': notes,
     });
+
+    // Tell the operator (best-effort: the request itself is already saved).
+    try {
+      await supabase.from('notifications').insert({
+        'user_id': operatorId,
+        'title': 'New booking request 📅',
+        'message': '${itineraryTitle ?? 'A trip'} · $date · '
+            '$travelerCount traveler${travelerCount == 1 ? '' : 's'}',
+        'type': 'booking',
+      });
+    } catch (_) {}
   }
 
   /// The signed-in tourist's own booking requests, newest first, with
