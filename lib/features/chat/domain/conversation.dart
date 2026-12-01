@@ -13,6 +13,7 @@ class Conversation {
     this.otherFullName,
     this.otherPhotoUrl,
     this.otherUserType,
+    this.unreadCount = 0,
   });
 
   final String id;
@@ -25,6 +26,9 @@ class Conversation {
   final String? otherPhotoUrl;
   final String? otherUserType;
 
+  /// Messages in this conversation sent to the signed-in user and not read yet.
+  final int unreadCount;
+
   String get otherDisplayName => otherFullName?.trim().isNotEmpty == true
       ? otherFullName!
       : 'User';
@@ -33,6 +37,7 @@ class Conversation {
     Map<String, dynamic> json, {
     required String currentUserId,
     Map<String, dynamic>? otherProfile,
+    int unreadCount = 0,
   }) {
     final participant1 = json['participant_1'] as String;
     final participant2 = json['participant_2'] as String;
@@ -50,6 +55,7 @@ class Conversation {
       otherFullName: otherProfile?['full_name'] as String?,
       otherPhotoUrl: otherProfile?['photo_url'] as String?,
       otherUserType: otherProfile?['user_type'] as String?,
+      unreadCount: unreadCount,
     );
   }
 }

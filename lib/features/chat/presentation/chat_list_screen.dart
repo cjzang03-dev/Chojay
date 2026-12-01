@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../data/chat_providers.dart';
@@ -44,8 +45,9 @@ class ChatListScreen extends ConsumerWidget {
                     child: ComingSoon(
                       icon: Icons.chat_bubble_outline,
                       title: 'No messages yet',
-                      message: 'Request a booking to start a conversation '
-                          'with an operator.',
+                      message: 'Open an operator\'s page from Explore → '
+                          'Operators and tap "Chat with this operator" to '
+                          'ask a question.',
                     ),
                   ),
                 ],
@@ -66,14 +68,16 @@ class ChatListScreen extends ConsumerWidget {
   }
 }
 
-class _ConversationTile extends StatelessWidget {
+class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({required this.conversation});
 
   final Conversation conversation;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final lastMessage = conversation.lastMessage;
+    final unread = conversation.unreadCount;
+    final time = conversation.lastMessageAt;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: CircleAvatar(
@@ -94,24 +98,51 @@ class _ConversationTile extends StatelessWidget {
             : null,
       ),
       title: Text(conversation.otherDisplayName,
-          style: const TextStyle(fontWeight: FontWeight.w600)),
+          style: TextStyle(fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600)),
       subtitle: Text(
         lastMessage == null || lastMessage.isEmpty
             ? 'No messages yet'
             : lastMessage,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: AppColors.stoneGrey),
-      ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ChatThreadScreen(
-            conversationId: conversation.id,
-            otherUserId: conversation.otherUserId,
-            otherDisplayName: conversation.otherDisplayName,
-          ),
+        style: TextStyle(
+          color: unread > 0 ? AppColors.himalayanGreenDark : AppColors.stoneGrey,
+          fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (time != null)
+            Text(formatChatTime(time),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: unread > 0 ? AppColors.himalayanGreen : AppColors.stoneGrey,
+                  fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.normal,
+                )),
+          if (unread > 0) ...[
+            const SizedBox(height: 4),
+            Badge(
+              label: Text('$unread'),
+              backgroundColor: AppColors.himalayanGreen,
+            ),
+          ],
+        ],
+      ),
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(
+              conversationId: conversation.id,
+              otherUserId: conversation.otherUserId,
+              otherDisplayName: conversation.otherDisplayName,
+            ),
+          ),
+        );
+        // Opening a thread marks its messages read; refresh the counts.
+        ref.invalidate(conversationsProvider);
+      },
     );
   }
 }

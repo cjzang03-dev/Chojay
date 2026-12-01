@@ -38,3 +38,9 @@ class ConversationsNotifier extends AutoDisposeAsyncNotifier<List<Conversation>>
     return repo.fetchConversations();
   }
 }
+
+/// Total unread messages across all conversations, for the Chat tab badge.
+final unreadMessageCountProvider = Provider.autoDispose<int>((ref) {
+  final conversations = ref.watch(conversationsProvider).valueOrNull ?? const [];
+  return conversations.fold(0, (sum, c) => sum + c.unreadCount);
+});

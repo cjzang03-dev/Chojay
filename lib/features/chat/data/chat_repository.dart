@@ -43,10 +43,21 @@ class ChatRepository {
       };
     }
 
+    final unreadRows = await supabase
+        .from('messages')
+        .select('conversation_id')
+        .eq('receiver_id', userId)
+        .eq('read', false);
+    final unread = <String, int>{};
+    for (final r in unreadRows) {
+      unread.update(r['conversation_id'] as String, (c) => c + 1, ifAbsent: () => 1);
+    }
+
     return rows
         .map((r) => Conversation.fromJson(
               r,
               currentUserId: userId,
+              unreadCount: unread[r['id']] ?? 0,
               otherProfile: profilesById[r['participant_1'] == userId
                   ? r['participant_2']
                   : r['participant_1']] as Map<String, dynamic>?,
