@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/data/auth_providers.dart';
+import '../../features/auth/presentation/mfa_challenge_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/partner/presentation/partner_dashboard_shell.dart';
@@ -31,6 +32,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (goingToSignIn) {
         return '/';
       }
+      // Accounts with two-factor login must enter their code first.
+      final onMfa = state.matchedLocation == '/mfa';
+      if (needsMfaCode()) return onMfa ? null : '/mfa';
+      if (onMfa) return '/';
       return null;
     },
     routes: [
@@ -41,6 +46,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sign-in',
         builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: '/mfa',
+        builder: (context, state) => const MfaChallengeScreen(),
       ),
       GoRoute(
         path: '/home',

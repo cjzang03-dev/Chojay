@@ -12,6 +12,7 @@ import '../../travel_info/presentation/before_you_go_screen.dart';
 import 'edit_profile_screen.dart';
 import 'privacy_account_screen.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
+import '../../feedback/presentation/send_feedback_screen.dart';
 
 /// The team's WhatsApp number, set by the admin on the website
 /// (platform_settings.whatsapp_number) — the same number the website's
@@ -201,6 +202,15 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Contact us',
                   subtitle: whatsApp != null ? 'WhatsApp our team' : 'Email our team',
                   onTap: () => _contactUs(context, whatsApp),
+                ),
+                const Divider(height: 1, indent: 56),
+                _MenuRow(
+                  icon: Icons.rate_review_outlined,
+                  label: 'Send feedback',
+                  subtitle: 'Tell us what to improve',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SendFeedbackScreen()),
+                  ),
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
