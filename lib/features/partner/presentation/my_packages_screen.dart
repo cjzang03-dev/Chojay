@@ -7,6 +7,7 @@ import '../../../core/widgets/error_state.dart';
 import '../data/operator_packages_providers.dart';
 import '../domain/operator_package.dart';
 import 'package_editor_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// An operator's own authored itineraries ("packages") — distinct from
 /// [PartnerItinerariesScreen]'s "apply to an admin-curated itinerary" flow.
@@ -40,7 +41,7 @@ class MyPackagesScreen extends ConsumerWidget {
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.7,
                 child: ErrorState(
-                  message: '$error',
+                  message: friendlyError(error),
                   onRetry: () => ref.invalidate(myPackagesProvider),
                 ),
               ),

@@ -76,8 +76,11 @@ class ChatRepository {
           'and(participant_1.eq.$userId,participant_2.eq.$otherUserId),'
           'and(participant_1.eq.$otherUserId,participant_2.eq.$userId)',
         )
-        .maybeSingle();
-    if (existing != null) return existing['id'] as String;
+        // If both people ever started a conversation at the same moment there
+        // can be two; open the most recent instead of failing on "one row".
+        .order('last_message_at', ascending: false)
+        .limit(1);
+    if (existing.isNotEmpty) return existing.first['id'] as String;
 
     final inserted = await supabase
         .from('conversations')

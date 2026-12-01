@@ -8,8 +8,10 @@ import '../../bookings/presentation/booking_request_screen.dart';
 import '../../favorites/data/favorites_providers.dart';
 import '../data/itineraries_providers.dart';
 import '../domain/itinerary.dart';
+import '../../travel_info/presentation/how_booking_works_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
-enum _DetailTab { overview, dayByDay, included, bookingTerms }
+enum _DetailTab { overview, dayByDay, included }
 
 /// Itinerary detail: Overview / Day-by-day / Included / Booking terms, then
 /// the approved-operators list a tourist picks from to request a quote.
@@ -35,7 +37,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       error: (error, stackTrace) => Scaffold(
         appBar: AppBar(),
         body: ErrorState(
-          message: '$error',
+          message: friendlyError(error),
           onRetry: () => ref.invalidate(itineraryDetailProvider(itineraryId)),
         ),
       ),
@@ -130,7 +132,6 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                     _DetailTab.overview => _OverviewTab(itinerary: itinerary),
                     _DetailTab.dayByDay => _DayByDayTab(days: detail.days),
                     _DetailTab.included => _IncludedTab(itinerary: itinerary),
-                    _DetailTab.bookingTerms => const _BookingTermsTab(),
                   },
                   SizedBox(height: 28, key: _operatorsKey),
                   Text('Choose your operator',
@@ -142,6 +143,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                         : 'Choose who you\'d like to book with.',
                     style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
                   ),
+                  const HowBookingWorksLink(),
                   const SizedBox(height: 12),
                   ...detail.approvedOperators.map(
                     (operator) => _OperatorTile(
@@ -237,7 +239,6 @@ class _TabRow extends StatelessWidget {
     _DetailTab.overview: 'Overview',
     _DetailTab.dayByDay: 'Day-by-day',
     _DetailTab.included: 'Included',
-    _DetailTab.bookingTerms: 'Booking terms',
   };
 
   @override
@@ -397,66 +398,6 @@ class _ChecklistRow extends StatelessWidget {
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: const TextStyle(height: 1.3))),
-        ],
-      ),
-    );
-  }
-}
-
-class _BookingTermsTab extends StatelessWidget {
-  const _BookingTermsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
-          'A booking request isn\'t a payment.',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        SizedBox(height: 8),
-        Text(
-          'Sending a booking request starts a conversation with the operator — it '
-          'doesn\'t charge you or confirm anything. Before you pay a '
-          'deposit or final payment, review directly with the operator:',
-          style: TextStyle(height: 1.5, color: AppColors.stoneGrey),
-        ),
-        SizedBox(height: 10),
-        _TermBullet('Exact travel dates'),
-        _TermBullet('Total price for your group'),
-        _TermBullet('Deposit amount and when it\'s due'),
-        _TermBullet('Cancellation policy'),
-        _TermBullet('Refund terms'),
-        SizedBox(height: 10),
-        Text(
-          'If the operator doesn\'t give you their own terms in writing, our '
-          'standard refund policy applies: a full refund if you cancel 30 '
-          'days or more before arrival. See Profile → Privacy & account → '
-          'Refund Policy.',
-          style: TextStyle(height: 1.5, color: AppColors.stoneGrey),
-        ),
-      ],
-    );
-  }
-}
-
-class _TermBullet extends StatelessWidget {
-  const _TermBullet(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('•  ', style: TextStyle(color: AppColors.stoneGrey)),
-          Expanded(
-            child: Text(label, style: const TextStyle(color: AppColors.stoneGrey, height: 1.4)),
-          ),
         ],
       ),
     );

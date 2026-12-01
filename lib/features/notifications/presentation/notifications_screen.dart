@@ -6,6 +6,7 @@ import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../data/notifications_providers.dart';
 import '../domain/app_notification.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -28,7 +29,7 @@ class NotificationsScreen extends ConsumerWidget {
       body: notificationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => ErrorState(
-          message: '$error',
+          message: friendlyError(error),
           onRetry: () => ref.invalidate(notificationsProvider),
         ),
         data: (notifications) {

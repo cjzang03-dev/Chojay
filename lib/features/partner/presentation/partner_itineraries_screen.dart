@@ -10,6 +10,7 @@ import '../../itineraries/domain/itinerary.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../data/partner_providers.dart';
 import '../domain/itinerary_application.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// Build order step 7: where operators/guides apply to fulfill a published
 /// itinerary. Applying creates a 'pending' itinerary_operators row; only
@@ -45,7 +46,7 @@ class PartnerItinerariesScreen extends ConsumerWidget {
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.7,
                 child: ErrorState(
-                  message: '$error',
+                  message: friendlyError(error),
                   onRetry: () => ref.invalidate(publishedItinerariesProvider),
                 ),
               ),
@@ -113,7 +114,7 @@ class _ItineraryApplyCardState extends ConsumerState<_ItineraryApplyCard> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\'t apply: $e')),
+        SnackBar(content: Text('Couldn\'t apply. ${friendlyError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _applying = false);

@@ -16,6 +16,7 @@ import '../data/itineraries_providers.dart';
 import '../domain/itinerary.dart';
 import 'itinerary_card.dart';
 import 'itinerary_detail_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// Duration buckets for the Explore screen's filter panel. Kept as a plain
 /// enum (rather than a free-text range) since the itinerary list is small
@@ -245,7 +246,7 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                     child: SizedBox(
                       height: MediaQuery.of(context).size.height * 0.6,
                       child: ErrorState(
-                        message: '$error',
+                        message: friendlyError(error),
                         onRetry: () =>
                             ref.invalidate(publishedItinerariesProvider),
                       ),
@@ -470,7 +471,7 @@ class _OperatorsSliver extends ConsumerWidget {
         child: SizedBox(
           height: MediaQuery.of(context).size.height * 0.5,
           child: ErrorState(
-            message: '$error',
+            message: friendlyError(error),
             onRetry: () => ref.invalidate(verifiedOperatorsProvider),
           ),
         ),

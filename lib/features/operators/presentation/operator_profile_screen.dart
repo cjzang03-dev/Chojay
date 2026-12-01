@@ -13,6 +13,8 @@ import '../../itineraries/presentation/itinerary_detail_screen.dart';
 import '../data/operators_providers.dart';
 import '../domain/operator_profile.dart';
 import 'operator_card.dart';
+import '../../travel_info/presentation/how_booking_works_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 class OperatorProfileScreen extends ConsumerWidget {
   const OperatorProfileScreen({super.key, required this.operatorId});
@@ -40,7 +42,7 @@ class OperatorProfileScreen extends ConsumerWidget {
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorState(
-          message: '$error',
+          message: friendlyError(error),
           onRetry: () => ref.invalidate(operatorDetailProvider(operatorId)),
         ),
         data: (detail) => RefreshIndicator(
@@ -103,7 +105,7 @@ class _HeaderState extends ConsumerState<_Header> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\'t open chat: $e')),
+        SnackBar(content: Text('Couldn\'t open chat. ${friendlyError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _openingChat = false);
@@ -151,12 +153,8 @@ class _HeaderState extends ConsumerState<_Header> {
             label: const Text('Chat with this operator'),
           ),
         ),
-        const SizedBox(height: 6),
-        const Text(
-          '"Verified" means our team checked this operator\'s information is true. '
-          'Ask about prices, payment and cancellation terms in chat before you pay.',
-          style: TextStyle(fontSize: 11.5, color: AppColors.stoneGrey, height: 1.4),
-        ),
+        const SizedBox(height: 2),
+        const HowBookingWorksLink(),
       ],
     );
   }
