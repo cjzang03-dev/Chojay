@@ -8,6 +8,7 @@ import '../../../core/widgets/error_state.dart';
 import '../data/chat_providers.dart';
 import '../domain/conversation.dart';
 import 'chat_thread_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// Direct-message inbox, reusing the website's existing conversations —
 /// a message sent from the app shows up in the operator's website inbox
@@ -30,7 +31,7 @@ class ChatListScreen extends ConsumerWidget {
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.7,
                 child: ErrorState(
-                  message: '$error',
+                  message: friendlyError(error),
                   onRetry: () => ref.invalidate(conversationsProvider),
                 ),
               ),

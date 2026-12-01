@@ -6,6 +6,7 @@ import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/chat_providers.dart';
 import '../domain/conversation.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 class ChatThreadScreen extends ConsumerStatefulWidget {
   const ChatThreadScreen({
@@ -74,7 +75,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = friendlyError(e);
         _isLoading = false;
       });
     }
@@ -105,7 +106,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\'t send: $e')),
+        SnackBar(content: Text('Couldn\'t send. ${friendlyError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _isSending = false);

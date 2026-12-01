@@ -6,6 +6,8 @@ import '../../chat/data/chat_providers.dart';
 import '../../chat/presentation/chat_thread_screen.dart';
 import '../../itineraries/domain/itinerary.dart';
 import '../data/bookings_providers.dart';
+import '../../travel_info/presentation/how_booking_works_screen.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// A short, curated list rather than every country on earth — covers the
 /// nationalities Bhutan's government fee (SDF) actually distinguishes
@@ -148,7 +150,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\'t send request: $e')),
+        SnackBar(content: Text('Couldn\'t send request. ${friendlyError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -278,6 +280,8 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                   )
                 : const Text('Send booking request'),
           ),
+          const SizedBox(height: 6),
+          const HowBookingWorksLink(center: true),
         ],
       ),
     );

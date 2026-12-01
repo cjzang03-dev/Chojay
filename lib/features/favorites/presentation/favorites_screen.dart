@@ -10,6 +10,7 @@ import '../../itineraries/presentation/itinerary_detail_screen.dart';
 import '../../operators/data/operators_providers.dart';
 import '../../operators/presentation/operator_card.dart';
 import '../data/favorites_providers.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// The Saved tab: saved trips and saved operators. Both reuse the lists the
 /// Explore tab already loads, filtered down to what the tourist saved.
@@ -42,7 +43,7 @@ class _SavedTrips extends ConsumerWidget {
     return itinerariesAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => ErrorState(
-        message: '$error',
+        message: friendlyError(error),
         onRetry: () => ref.invalidate(publishedItinerariesProvider),
       ),
       data: (all) {
@@ -86,7 +87,7 @@ class _SavedOperators extends ConsumerWidget {
     return operatorsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => ErrorState(
-        message: '$error',
+        message: friendlyError(error),
         onRetry: () => ref.invalidate(verifiedOperatorsProvider),
       ),
       data: (all) {

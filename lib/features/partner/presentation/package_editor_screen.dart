@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_dialog.dart';
 import '../data/operator_packages_providers.dart';
 import '../domain/operator_package.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// Create/edit an operator-authored package. [packageId] null means create.
 class PackageEditorScreen extends ConsumerStatefulWidget {
@@ -62,7 +63,7 @@ class _PackageEditorScreenState extends ConsumerState<PackageEditorScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = '$e';
+        _error = friendlyError(e);
         _loading = false;
       });
     }
@@ -154,7 +155,7 @@ class _PackageEditorScreenState extends ConsumerState<PackageEditorScreen> {
       );
       Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = null);
     }

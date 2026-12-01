@@ -8,6 +8,7 @@ import '../../chat/data/chat_providers.dart';
 import '../../chat/presentation/chat_thread_screen.dart';
 import '../data/partner_providers.dart';
 import '../domain/incoming_booking.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// Booking requests tourists have sent this operator/guide. Read-only for
 /// now — confirming/declining needs an UPDATE policy on itinerary_bookings
@@ -31,7 +32,7 @@ class PartnerBookingsScreen extends ConsumerWidget {
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.7,
                 child: ErrorState(
-                  message: '$error',
+                  message: friendlyError(error),
                   onRetry: () => ref.invalidate(incomingBookingsProvider),
                 ),
               ),
@@ -97,7 +98,7 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\'t open chat: $e')),
+        SnackBar(content: Text('Couldn\'t open chat. ${friendlyError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _openingChat = false);

@@ -11,6 +11,7 @@ import '../../itineraries/presentation/itinerary_detail_screen.dart';
 import '../data/bookings_providers.dart';
 import '../domain/booking_request.dart';
 import '../domain/booking_review.dart';
+import 'package:chojay/core/utils/friendly_error.dart';
 
 /// A trip is "past" once it has started, or once it can no longer happen
 /// (declined or cancelled).
@@ -40,7 +41,7 @@ class BookingsScreen extends ConsumerWidget {
         body: bookingsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => ErrorState(
-            message: '$error',
+            message: friendlyError(error),
             onRetry: () => ref.invalidate(myBookingsProvider),
           ),
           data: (bookings) {
@@ -134,7 +135,7 @@ class _TripCardState extends ConsumerState<_TripCard> {
     try {
       await action();
     } catch (e) {
-      _snack('$errorPrefix: $e');
+      _snack('$errorPrefix. ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
