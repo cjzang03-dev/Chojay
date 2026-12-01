@@ -16,6 +16,13 @@
 --  10. Contact and feedback forms now go through the website's server (with
 --      captcha + rate limits), so browsers can no longer write those tables
 --      directly. Deploy the website update BEFORE running this file.
+--  11. Bookings: a booking request must go to an operator approved for that
+--      trip, and afterwards only its status can change — tourist: cancel an
+--      unanswered request; operator: confirm or decline.
+--  12. Prices and payments are decided by the database, not the browser:
+--      trip payment amounts come from the itinerary's price, local-business
+--      deposits are recalculated from the business's own prices, and the
+--      person paying can never mark a payment as verified or paid.
 -- ============================================================================
 
 begin;
@@ -60,6 +67,11 @@ begin
       raise exception 'Verification status can only be set by an admin' using errcode = '42501';
     end if;
   else
+    -- Switching account type (e.g. guide → operator) needs re-verification,
+    -- so an approved guide can't list themselves as a verified operator.
+    if new.user_type is distinct from old.user_type then
+      new.verification_status := 'pending';
+    end if;
     if new.is_admin is distinct from old.is_admin then
       raise exception 'Only an admin can change admin access' using errcode = '42501';
     end if;
@@ -328,5 +340,361 @@ begin
     revoke all on public.rate_limit_log from anon, authenticated;
   end if;
 end $$;
+
+-- ── 11. Booking integrity ───────────────────────────────────────────────────
+-- Before this, the insert rule only checked tourist_id, and the operator's
+-- update rule only checked operator_id and the new status. Together they let
+-- someone book "themselves" as the operator, confirm it, and then leave
+-- feedback; or rewrite a booking's details while changing its status.
+
+create or replace function public.guard_itinerary_booking()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null
+     or coalesce(auth.role(), '') = 'service_role'
+     or public.is_admin_caller() then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.status is distinct from 'requested' then
+      raise exception 'New bookings start as requested' using errcode = '42501';
+    end if;
+    if new.operator_id = new.tourist_id then
+      raise exception 'You can''t book yourself' using errcode = '42501';
+    end if;
+    if not exists (
+      select 1 from public.itinerary_operators io
+      where io.itinerary_id = new.itinerary_id
+        and io.operator_id = new.operator_id
+        and io.status = 'approved'
+    ) then
+      raise exception 'That operator isn''t approved for this itinerary' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  -- UPDATE: only the status may change, and only along allowed paths.
+  if (to_jsonb(new) - 'status' - 'updated_at') is distinct from (to_jsonb(old) - 'status' - 'updated_at') then
+    raise exception 'Only a booking''s status can be changed' using errcode = '42501';
+  end if;
+  if new.status is distinct from old.status then
+    if v_uid = old.tourist_id and v_uid <> old.operator_id
+       and old.status = 'requested' and new.status = 'cancelled' then
+      return new;
+    end if;
+    if v_uid = old.operator_id and v_uid <> old.tourist_id
+       and old.status in ('requested', 'confirmed') and new.status in ('confirmed', 'declined') then
+      return new;
+    end if;
+    raise exception 'That booking status change isn''t allowed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_itinerary_booking on public.itinerary_bookings;
+create trigger guard_itinerary_booking
+  before insert or update on public.itinerary_bookings
+  for each row execute function public.guard_itinerary_booking();
+
+-- ── 12. Prices and payments ─────────────────────────────────────────────────
+
+-- 12a. Payments for custom trips (paid to Journey in Bhutan).
+create or replace function public.guard_itinerary_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_price text;
+  v_operator uuid;
+  v_editable text[] := array['proof_url', 'proof_uploaded_at', 'payment_method', 'notes',
+                              'status', 'amount', 'currency', 'operator_id', 'updated_at'];
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  if new.tourist_id is distinct from auth.uid() then
+    raise exception 'You can only record your own payment' using errcode = '42501';
+  end if;
+  if tg_op = 'UPDATE' and old.status is distinct from 'pending_proof' and old.status is not null then
+    raise exception 'This payment has already been reviewed' using errcode = '42501';
+  end if;
+
+  -- Amount, currency and who gets paid come from the itinerary, not the browser.
+  select indicative_price, created_by into v_price, v_operator
+    from public.itineraries where id = new.itinerary_id;
+  new.amount := nullif((regexp_match(replace(coalesce(v_price, ''), ',', ''), '([0-9]+(?:\.[0-9]+)?)'))[1], '')::numeric;
+  new.currency := case when v_price ~ '\$|USD' then 'USD' when v_price ~* 'nu\.?\M' then 'BTN' else 'USD' end;
+  new.operator_id := v_operator;
+  new.status := 'pending_proof';
+
+  if tg_op = 'INSERT' then
+    new := jsonb_populate_record(new, jsonb_build_object(
+      'operator_payout_amount', null, 'payout_status', null, 'verified_at', null, 'verified_by', null));
+  elsif (to_jsonb(new) - v_editable) is distinct from (to_jsonb(old) - v_editable) then
+    raise exception 'Only the payment proof can be changed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+-- 12b. Local business bookings: deposit and item prices from the business's
+-- own listing; guests can upload proof or cancel, nothing else.
+create or replace function public.guard_local_booking()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner uuid;
+  v_percent numeric;
+  v_item record;
+  v_line record;
+  v_el jsonb;
+  v_qty integer;
+  v_total numeric;
+  v_items jsonb := '[]'::jsonb;
+  v_editable text[] := array['payment_proof_path', 'payment_status', 'status', 'updated_at'];
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  select profile_id, coalesce(advance_payment_percent, 50) into v_owner, v_percent
+    from public.local_businesses where id = new.business_id;
+  if auth.uid() = v_owner then
+    return new;  -- the business manages its own bookings
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.customer_id is distinct from auth.uid() then
+      raise exception 'You can only book for yourself' using errcode = '42501';
+    end if;
+    select price, has_breakfast_addon, breakfast_addon_price into v_item
+      from public.local_business_items where id = new.item_id and business_id = new.business_id;
+    if not found then
+      raise exception 'That item isn''t offered by this business' using errcode = '42501';
+    end if;
+    v_total := coalesce(v_item.price, 0);
+    for v_el in select * from jsonb_array_elements(coalesce(to_jsonb(new.order_items), '[]'::jsonb)) loop
+      v_qty := least(greatest(coalesce((v_el ->> 'quantity')::integer, 0), 0), 50);
+      continue when v_qty = 0;
+      if v_el ->> 'item_id' = 'breakfast' then
+        if not coalesce(v_item.has_breakfast_addon, false) then
+          raise exception 'Breakfast isn''t offered with this room' using errcode = '42501';
+        end if;
+        v_items := v_items || jsonb_build_object('item_id', 'breakfast', 'name', 'Breakfast',
+                                                 'price', v_item.breakfast_addon_price, 'quantity', v_qty);
+        v_total := v_total + coalesce(v_item.breakfast_addon_price, 0) * v_qty;
+      else
+        select id, name, price into v_line
+          from public.local_business_items
+          where id = (v_el ->> 'item_id')::uuid and business_id = new.business_id;
+        if not found then
+          raise exception 'An ordered item isn''t offered by this business' using errcode = '42501';
+        end if;
+        v_items := v_items || jsonb_build_object('item_id', v_line.id, 'name', v_line.name,
+                                                 'price', v_line.price, 'quantity', v_qty);
+        v_total := v_total + coalesce(v_line.price, 0) * v_qty;
+      end if;
+    end loop;
+    new := jsonb_populate_record(new, jsonb_build_object(
+      'order_items', v_items,
+      'deposit_amount', round(v_total * v_percent / 100.0),
+      'status', 'pending',
+      'payment_status', 'unpaid'));
+    return new;
+  end if;
+
+  -- Guest updates: upload payment proof, or cancel. Nothing else.
+  if new.customer_id is distinct from auth.uid() then
+    raise exception 'Not your booking' using errcode = '42501';
+  end if;
+  if (to_jsonb(new) - v_editable) is distinct from (to_jsonb(old) - v_editable) then
+    raise exception 'Only payment proof or cancellation can be changed' using errcode = '42501';
+  end if;
+  if new.payment_status is distinct from old.payment_status and new.payment_status <> 'pending_proof' then
+    raise exception 'Only the business can mark a deposit as paid' using errcode = '42501';
+  end if;
+  if new.status is distinct from old.status and new.status <> 'cancelled' then
+    raise exception 'Only the business can confirm a booking' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+-- 12c. Older guide/agency payments: the payer can upload proof but never mark
+-- the deposit as paid (only the guide/operator who received it can).
+create or replace function public.guard_legacy_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  if auth.uid() = new.guide_id then
+    return new;
+  end if;
+  if new.tourist_id is distinct from auth.uid() then
+    raise exception 'You can only record your own payment' using errcode = '42501';
+  end if;
+  if new.status is distinct from 'pending_proof' then
+    raise exception 'Only the person you paid can confirm the payment' using errcode = '42501';
+  end if;
+  if tg_op = 'UPDATE' and (new.amount is distinct from old.amount or new.guide_id is distinct from old.guide_id) then
+    raise exception 'The payment amount can''t be changed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.guard_legacy_booking_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_admin_caller() then
+    return new;
+  end if;
+  if auth.uid() = old.tourist_id and auth.uid() is distinct from old.agency_id then
+    if new.payment_status is distinct from old.payment_status and new.payment_status <> 'pending_proof' then
+      raise exception 'Only the operator can mark a deposit as paid' using errcode = '42501';
+    end if;
+    if new.deposit_paid is distinct from old.deposit_paid then
+      raise exception 'Only the operator can mark a deposit as paid' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+-- Attach each guard only where the table has the columns it relies on, so
+-- this file still runs if part of the schema differs.
+do $$
+declare
+  spec record;
+begin
+  for spec in
+    select * from (values
+      ('itinerary_payments', 'guard_itinerary_payment', 'insert or update',
+        array['tourist_id', 'itinerary_id', 'amount', 'currency', 'operator_id', 'status'], null::text[], null::text[]),
+      ('local_bookings', 'guard_local_booking', 'insert or update',
+        array['customer_id', 'business_id', 'item_id', 'order_items', 'deposit_amount', 'status', 'payment_status'],
+        array['local_businesses.profile_id', 'local_businesses.advance_payment_percent'],
+        array['local_business_items.price', 'local_business_items.has_breakfast_addon', 'local_business_items.breakfast_addon_price', 'local_business_items.name', 'local_business_items.business_id']),
+      ('payments', 'guard_legacy_payment', 'insert or update',
+        array['tourist_id', 'guide_id', 'amount', 'status'], null, null),
+      ('bookings', 'guard_legacy_booking_payment', 'update',
+        array['tourist_id', 'agency_id', 'payment_status', 'deposit_paid'], null, null)
+    ) as t(tbl, fn, events, cols, extra1, extra2)
+  loop
+    if to_regclass('public.' || spec.tbl) is null
+       or (select count(*) from information_schema.columns
+           where table_schema = 'public' and table_name = spec.tbl and column_name = any(spec.cols)) < cardinality(spec.cols)
+       or (select count(*) from unnest(coalesce(spec.extra1, '{}') || coalesce(spec.extra2, '{}')) as c(ref)
+           where not exists (select 1 from information_schema.columns
+                             where table_schema = 'public'
+                               and table_name = split_part(c.ref, '.', 1)
+                               and column_name = split_part(c.ref, '.', 2))) > 0 then
+      raise notice 'Skipped % guard: % table or columns not found', spec.fn, spec.tbl;
+      continue;
+    end if;
+    execute format('drop trigger if exists %I on public.%I', spec.fn, spec.tbl);
+    execute format('create trigger %I before %s on public.%I for each row execute function public.%I()',
+                   spec.fn, spec.events, spec.tbl, spec.fn);
+  end loop;
+end $$;
+
+-- ── 13. Who can open a payment screenshot ───────────────────────────────────
+-- The payment-proofs bucket is private now, so a screenshot opens only through
+-- a short-lived link, and only for: the person who uploaded it, an admin, the
+-- guide/agency on that payment, or the business on that local booking.
+-- (Older rows saved a long-lived link instead of a path; those keep working
+-- until they expire.)
+drop policy if exists "jib payment proofs read" on storage.objects;
+do $$
+declare
+  v_parts text[] := array[
+    '(storage.foldername(name))[1] = auth.uid()::text',
+    'public.is_admin_caller()'];
+begin
+  if (select count(*) from information_schema.columns where table_schema = 'public'
+      and table_name = 'payments' and column_name in ('proof_url', 'guide_id', 'tourist_id')) = 3 then
+    v_parts := array_append(v_parts, 'exists (select 1 from public.payments p where p.proof_url = storage.objects.name and auth.uid() in (p.guide_id, p.tourist_id))');
+  end if;
+  if (select count(*) from information_schema.columns where table_schema = 'public'
+      and table_name = 'local_bookings' and column_name in ('payment_proof_path', 'business_id', 'customer_id')) = 3
+     and to_regclass('public.local_businesses') is not null then
+    v_parts := array_append(v_parts, 'exists (select 1 from public.local_bookings b join public.local_businesses lb on lb.id = b.business_id where b.payment_proof_path = storage.objects.name and auth.uid() in (b.customer_id, lb.profile_id))');
+  end if;
+  execute format(
+    'create policy "jib payment proofs read" on storage.objects for select to authenticated '
+    'using (bucket_id = %L and (%s))',
+    'payment-proofs', array_to_string(v_parts, ' or '));
+end $$;
+
+-- ── 14. Suspicious-activity log ─────────────────────────────────────────────
+-- The website records refused requests here: calls from other sites, rate
+-- limits hit, failed captchas, the contact-form bot trap, bad sign-in tokens,
+-- non-admins calling admin routes, and people asking about bookings that
+-- aren't theirs. Only admins can read it; only the website's server can write.
+create table if not exists public.security_events (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  kind text not null,
+  route text,
+  ip text,
+  user_id uuid,
+  user_agent text,
+  detail jsonb not null default '{}'::jsonb
+);
+create index if not exists security_events_created_at_idx on public.security_events (created_at desc);
+create index if not exists security_events_ip_idx on public.security_events (ip, created_at desc);
+alter table public.security_events enable row level security;
+revoke all on public.security_events from anon, authenticated;
+grant select on public.security_events to authenticated;
+drop policy if exists "Admins read security events" on public.security_events;
+create policy "Admins read security events" on public.security_events
+  for select to authenticated using (public.is_admin_caller());
+
+-- A quick summary for admins: the IPs and accounts refused most in the last
+-- day. Run: select * from public.security_events_last_day;
+create or replace view public.security_events_last_day
+with (security_invoker = true) as
+select kind, ip, user_id, count(*) as times, max(created_at) as last_seen
+from public.security_events
+where created_at > now() - interval '1 day'
+group by kind, ip, user_id
+order by times desc;
+grant select on public.security_events_last_day to authenticated;
+
+-- Keep 90 days of it (old rows are cleared now and then as new ones arrive).
+create or replace function public.prune_security_events()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if random() < 0.02 then
+    delete from public.security_events where created_at < now() - interval '90 days';
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.prune_security_events() from public, anon, authenticated;
+drop trigger if exists prune_security_events on public.security_events;
+create trigger prune_security_events after insert on public.security_events
+  for each statement execute function public.prune_security_events();
 
 commit;
