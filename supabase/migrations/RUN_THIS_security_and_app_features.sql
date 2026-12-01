@@ -10,6 +10,12 @@
 --   5. Saved operators (the app's new "save operator" heart).
 --   6. Lets a traveller cancel a booking request the operator hasn't answered.
 --   7. Re-creates the verified-operators list the Operators tab uses.
+--   8. Logs every change an admin makes (who, what, when) — admins can read it.
+--   9. Keeps ID documents and payment proofs private, and limits every file
+--      bucket to the file types and sizes it actually needs.
+--  10. Contact and feedback forms now go through the website's server (with
+--      captcha + rate limits), so browsers can no longer write those tables
+--      directly. Deploy the website update BEFORE running this file.
 -- ============================================================================
 
 begin;
@@ -188,5 +194,139 @@ as $$
   order by full_name;
 $$;
 grant execute on function public.get_verified_operators() to anon, authenticated;
+
+-- ── 8. Admin action log ─────────────────────────────────────────────────────
+
+create table if not exists public.admin_audit_log (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  actor_id uuid,
+  actor_role text,
+  table_name text not null,
+  action text not null,
+  record_id text,
+  changes jsonb
+);
+alter table public.admin_audit_log enable row level security;
+revoke insert, update, delete on public.admin_audit_log from anon, authenticated;
+grant select on public.admin_audit_log to authenticated;
+
+drop policy if exists "Admins can read the admin audit log" on public.admin_audit_log;
+create policy "Admins can read the admin audit log"
+  on public.admin_audit_log for select
+  using (public.is_admin_caller());
+
+-- Records a change only when a signed-in admin makes it. (Server routes that
+-- act for an admin write their own entry with the admin's id.)
+create or replace function public.log_admin_action()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_old jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+  v_new jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+  v_changes jsonb;
+begin
+  if auth.uid() is null or not public.is_admin_caller() then
+    return coalesce(new, old);
+  end if;
+
+  if tg_op = 'UPDATE' then
+    select jsonb_object_agg(k, jsonb_build_object('from', v_old -> k, 'to', v_new -> k))
+      into v_changes
+      from jsonb_object_keys(v_new) as k
+      where v_new -> k is distinct from v_old -> k;
+    if v_changes is null then
+      return new;
+    end if;
+  else
+    v_changes := coalesce(v_new, v_old);
+  end if;
+
+  insert into public.admin_audit_log (actor_id, actor_role, table_name, action, record_id, changes)
+  values (
+    auth.uid(), 'admin', tg_table_name, lower(tg_op),
+    coalesce(v_new ->> 'id', v_old ->> 'id', v_new ->> 'profile_id', v_old ->> 'profile_id'),
+    v_changes
+  );
+  return coalesce(new, old);
+end;
+$$;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'profiles', 'itineraries', 'itinerary_days', 'itinerary_operators', 'itinerary_requests',
+    'itinerary_payments', 'itinerary_bookings', 'itinerary_booking_reviews', 'events',
+    'platform_settings', 'reports', 'agency_listings', 'guide_listings', 'agency_guides',
+    'local_businesses', 'feedback', 'contact_messages'
+  ] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop trigger if exists log_admin_action on public.%I', t);
+      execute format(
+        'create trigger log_admin_action after insert or update or delete on public.%I '
+        'for each row execute function public.log_admin_action()', t);
+    end if;
+  end loop;
+end $$;
+
+-- ── 9. Private buckets and upload limits ────────────────────────────────────
+-- Enforced by Supabase Storage itself, so a file can't get in by skipping the
+-- checks in the website or app. SVG is left out of every image list (an SVG
+-- can carry script).
+
+update storage.buckets set public = false
+  where id in ('verification-documents', 'payment-proofs');
+
+update storage.buckets set
+    allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'],
+    file_size_limit = 10 * 1024 * 1024
+  where id in ('verification-documents', 'payment-proofs');
+
+update storage.buckets set
+    allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
+    file_size_limit = 5 * 1024 * 1024
+  where id = 'avatars';
+
+update storage.buckets set
+    allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
+    file_size_limit = 10 * 1024 * 1024
+  where id in ('itinerary-photos', 'event-photos');
+
+update storage.buckets set
+    allowed_mime_types = array[
+      'application/pdf', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg', 'image/png', 'image/webp'],
+    file_size_limit = 20 * 1024 * 1024
+  where id = 'itinerary-documents';
+
+update storage.buckets set
+    allowed_mime_types = array[
+      'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif',
+      'video/mp4', 'video/quicktime', 'video/webm'],
+    file_size_limit = 50 * 1024 * 1024
+  where id in ('agency-profile-media', 'business-media', 'package-media');
+
+-- ── 10. Contact and feedback go through the server only ─────────────────────
+-- The old in-browser "rate limit" read and wrote rate_limit_log, which held
+-- visitors' email addresses; the server now does this with api_rate_limits.
+
+do $$
+begin
+  if to_regclass('public.contact_messages') is not null then
+    revoke insert on public.contact_messages from anon, authenticated;
+  end if;
+  if to_regclass('public.feedback') is not null then
+    revoke insert on public.feedback from anon, authenticated;
+  end if;
+  if to_regclass('public.rate_limit_log') is not null then
+    revoke all on public.rate_limit_log from anon, authenticated;
+  end if;
+end $$;
 
 commit;

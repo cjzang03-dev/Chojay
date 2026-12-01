@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/config/supabase_client.dart';
 import '../domain/operator_package.dart';
 
@@ -31,11 +33,31 @@ class OperatorPackagesRepository {
   /// a pasted URL) — a path-under-my-own-id convention here keeps one
   /// operator's uploads from colliding with another's or overwriting one
   /// another, same spirit as the `avatars` bucket's per-user file name.
+  static const _maxCoverPhotoBytes = 10 * 1024 * 1024;
+  static const _coverPhotoTypes = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'heic': 'image/heic',
+  };
+
   Future<String> uploadCoverPhoto(Uint8List bytes, String fileExtension) async {
     final userId = _currentUserId;
-    final path =
-        '$userId/${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
-    await supabase.storage.from('itinerary-photos').uploadBinary(path, bytes);
+    final ext = fileExtension.toLowerCase();
+    final contentType = _coverPhotoTypes[ext];
+    if (contentType == null) {
+      throw ArgumentError('Please choose a JPG, PNG, WebP or HEIC photo.');
+    }
+    if (bytes.length > _maxCoverPhotoBytes) {
+      throw ArgumentError('That photo is over 10 MB. Please choose a smaller one.');
+    }
+    final path = '$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await supabase.storage.from('itinerary-photos').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: false),
+        );
     return supabase.storage.from('itinerary-photos').getPublicUrl(path);
   }
 
