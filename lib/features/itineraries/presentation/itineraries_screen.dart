@@ -7,7 +7,11 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../events/presentation/festivals_row.dart';
 import '../../notifications/presentation/notification_bell.dart';
+import '../../operators/data/operators_providers.dart';
+import '../../operators/presentation/operator_card.dart';
+import '../../travel_info/presentation/before_you_go_screen.dart';
 import '../data/itineraries_providers.dart';
 import '../domain/itinerary.dart';
 import 'itinerary_card.dart';
@@ -38,8 +42,10 @@ enum _DurationFilter {
   }
 }
 
-/// The tourist's home/browse screen: a greeting, a cover photo card, search
-/// + a duration filter, category chips, and the itinerary catalog.
+/// The tourist's home/browse screen: a greeting, an Itineraries / Operators
+/// switch, search, and either our curated itineraries (with upcoming
+/// festivals and the Before you go guide) or the verified operators list.
+/// Operators' own packages live on their operator page, not here.
 class ItinerariesScreen extends ConsumerStatefulWidget {
   const ItinerariesScreen({super.key});
 
@@ -48,6 +54,7 @@ class ItinerariesScreen extends ConsumerStatefulWidget {
 }
 
 class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
+  _ExploreMode _mode = _ExploreMode.itineraries;
   String _query = '';
   String? _selectedCategory;
   _DurationFilter _durationFilter = _DurationFilter.any;
@@ -88,12 +95,19 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.lg),
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.lg,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Trip length', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Trip length',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: AppSpacing.sm),
               for (final option in _DurationFilter.values)
                 RadioListTile<_DurationFilter>(
@@ -115,11 +129,12 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
   Widget build(BuildContext context) {
     final itinerariesAsync = ref.watch(publishedItinerariesProvider);
     final user = ref.watch(authRepositoryProvider).currentUser;
-    final firstName = (user?.userMetadata?['full_name'] as String? ??
-            user?.userMetadata?['name'] as String? ??
-            '')
-        .split(' ')
-        .firstOrNull;
+    final firstName =
+        (user?.userMetadata?['full_name'] as String? ??
+                user?.userMetadata?['name'] as String? ??
+                '')
+            .split(' ')
+            .firstOrNull;
 
     return Scaffold(
       body: SafeArea(
@@ -129,7 +144,11 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +170,9 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                                 ),
                                 Text(
                                   'Discover Bhutan',
-                                  style: Theme.of(context).textTheme.headlineMedium,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium,
                                 ),
                               ],
                             ),
@@ -160,142 +181,192 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      const _HeroCard(),
+                      SegmentedButton<_ExploreMode>(
+                        showSelectedIcon: false,
+                        expandedInsets: EdgeInsets.zero,
+                        segments: const [
+                          ButtonSegment(
+                            value: _ExploreMode.itineraries,
+                            label: Text('Itineraries'),
+                          ),
+                          ButtonSegment(
+                            value: _ExploreMode.operators,
+                            label: Text('Operators'),
+                          ),
+                        ],
+                        selected: {_mode},
+                        onSelectionChanged: (selection) => setState(() {
+                          _mode = selection.first;
+                          _query = '';
+                        }),
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
                           Expanded(
                             child: AppSearchField(
-                              hintText: 'Search places, journeys, experiences…',
+                              key: ValueKey(_mode),
+                              hintText: _mode == _ExploreMode.itineraries
+                                  ? 'Search places, journeys, experiences…'
+                                  : 'Search operators by name',
                               onChanged: (value) =>
                                   setState(() => _query = value),
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _FilterButton(
-                            active: _durationFilter != _DurationFilter.any,
-                            onTap: _openDurationFilter,
-                          ),
+                          if (_mode == _ExploreMode.itineraries) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            _FilterButton(
+                              active: _durationFilter != _DurationFilter.any,
+                              onTap: _openDurationFilter,
+                            ),
+                          ],
                         ],
                       ),
                     ],
                   ),
                 ),
               ),
-              itinerariesAsync.when(
-                loading: () => SliverPadding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  sliver: SliverList.separated(
-                    itemCount: 3,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.md),
-                    itemBuilder: (_, _) => const ItineraryCardSkeleton(),
-                  ),
-                ),
-                error: (error, stackTrace) => SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
-                    child: ErrorState(
-                      message: '$error',
-                      onRetry: () =>
-                          ref.invalidate(publishedItinerariesProvider),
+              if (_mode == _ExploreMode.operators)
+                _OperatorsSliver(query: _query)
+              else ...[
+                const SliverToBoxAdapter(child: FestivalsRow()),
+                const SliverToBoxAdapter(child: _BeforeYouGoCard()),
+                itinerariesAsync.when(
+                  loading: () => SliverPadding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    sliver: SliverList.separated(
+                      itemCount: 3,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.md),
+                      itemBuilder: (_, _) => const ItineraryCardSkeleton(),
                     ),
                   ),
-                ),
-                data: (all) {
-                  if (all.isEmpty) {
-                    return const SliverToBoxAdapter(
-                      child: _EmptyState(
-                        icon: Icons.explore_outlined,
-                        title: 'No journeys yet',
-                        message: 'Check back soon for curated Bhutan trips.',
+                  error: (error, stackTrace) => SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.6,
+                      child: ErrorState(
+                        message: '$error',
+                        onRetry: () =>
+                            ref.invalidate(publishedItinerariesProvider),
                       ),
-                    );
-                  }
+                    ),
+                  ),
+                  data: (published) {
+                    final all = published.where((i) => i.isCurated).toList();
+                    if (all.isEmpty) {
+                      return const SliverToBoxAdapter(
+                        child: _EmptyState(
+                          icon: Icons.explore_outlined,
+                          title: 'No journeys yet',
+                          message: 'Check back soon for curated Bhutan trips.',
+                        ),
+                      );
+                    }
 
-                  final categories = all
-                      .map((i) => i.category)
-                      .whereType<String>()
-                      .where((c) => c.isNotEmpty)
-                      .toSet()
-                      .toList()
-                    ..sort();
-                  final filtered = _filtered(all);
+                    final categories =
+                        all
+                            .map((i) => i.category)
+                            .whereType<String>()
+                            .where((c) => c.isNotEmpty)
+                            .toSet()
+                            .toList()
+                          ..sort();
+                    final filtered = _filtered(all);
 
-                  return SliverMainAxisGroup(
-                    slivers: [
-                      if (categories.isNotEmpty)
+                    return SliverMainAxisGroup(
+                      slivers: [
                         SliverToBoxAdapter(
-                          child: SizedBox(
-                            height: 44,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              AppSpacing.md,
+                              AppSpacing.md,
+                              0,
+                            ),
+                            child: Text(
+                              'Our itineraries',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                        ),
+                        if (categories.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: 44,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.md,
-                                  vertical: AppSpacing.sm),
-                              itemCount: categories.length + 1,
+                                  vertical: AppSpacing.sm,
+                                ),
+                                itemCount: categories.length + 1,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: AppSpacing.sm),
+                                itemBuilder: (context, index) {
+                                  final label = index == 0
+                                      ? 'All'
+                                      : categories[index - 1];
+                                  final selected = index == 0
+                                      ? _selectedCategory == null
+                                      : _selectedCategory == label;
+                                  return ChoiceChip(
+                                    label: Text(label),
+                                    selected: selected,
+                                    onSelected: (_) => setState(() {
+                                      _selectedCategory = index == 0
+                                          ? null
+                                          : label;
+                                    }),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        if (filtered.isEmpty)
+                          SliverToBoxAdapter(
+                            child: _EmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No matches',
+                              message: 'Try a different search, category, or trip length.',
+                              onReset: _hasActiveFilter ? _resetFilters : null,
+                              resetLabel: 'Show all journeys',
+                            ),
+                          )
+                        else
+                          SliverPadding(
+                            // Extra bottom padding so the last card clears the
+                            // bottom nav bar fully, rather than sitting flush
+                            // against it.
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                              AppSpacing.md,
+                              AppSpacing.xl + AppSpacing.lg,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: filtered.length,
                               separatorBuilder: (_, _) =>
-                                  const SizedBox(width: AppSpacing.sm),
+                                  const SizedBox(height: AppSpacing.md),
                               itemBuilder: (context, index) {
-                                final label =
-                                    index == 0 ? 'All' : categories[index - 1];
-                                final selected = index == 0
-                                    ? _selectedCategory == null
-                                    : _selectedCategory == label;
-                                return ChoiceChip(
-                                  label: Text(label),
-                                  selected: selected,
-                                  onSelected: (_) => setState(() {
-                                    _selectedCategory =
-                                        index == 0 ? null : label;
-                                  }),
+                                final itinerary = filtered[index];
+                                return ItineraryCard(
+                                  itinerary: itinerary,
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ItineraryDetailScreen(
+                                        itineraryId: itinerary.id,
+                                      ),
+                                    ),
+                                  ),
                                 );
                               },
                             ),
                           ),
-                        ),
-                      if (filtered.isEmpty)
-                        SliverToBoxAdapter(
-                          child: _EmptyState(
-                            icon: Icons.search_off_rounded,
-                            title: 'No matches',
-                            message: 'Try a different search, category, or trip length.',
-                            onReset: _hasActiveFilter ? _resetFilters : null,
-                            resetLabel: 'Show all journeys',
-                          ),
-                        )
-                      else
-                        SliverPadding(
-                          // Extra bottom padding so the last card clears the
-                          // bottom nav bar fully, rather than sitting flush
-                          // against it.
-                          padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              AppSpacing.sm,
-                              AppSpacing.md,
-                              AppSpacing.xl + AppSpacing.lg),
-                          sliver: SliverList.separated(
-                            itemCount: filtered.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: AppSpacing.md),
-                            itemBuilder: (context, index) {
-                              final itinerary = filtered[index];
-                              return ItineraryCard(
-                                itinerary: itinerary,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ItineraryDetailScreen(
-                                        itineraryId: itinerary.id),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -304,92 +375,146 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
   }
 }
 
-class _HeroCard extends StatelessWidget {
-  const _HeroCard();
+enum _ExploreMode { itineraries, operators }
+
+class _BeforeYouGoCard extends StatelessWidget {
+  const _BeforeYouGoCard();
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: AspectRatio(
-        aspectRatio: 16 / 11,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset('assets/images/tigers_nest.jpg', fit: BoxFit.cover),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.55),
-                    Colors.black.withValues(alpha: 0.05),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Material(
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
+            ),
+            child: Ink(
+              height: 92,
+              decoration: const BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage('assets/images/tigers_nest.jpg'),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Color(0x99000000),
+                    BlendMode.darken,
+                  ),
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(
+                  children: [
+                    Icon(Icons.assignment_outlined, color: Colors.white),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Before you go',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Visa, fees, best seasons & money',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: Colors.white),
                   ],
                 ),
               ),
             ),
-            const Positioned(
-              left: AppSpacing.md,
-              top: AppSpacing.md,
-              child: Text(
-                'PARO, BHUTAN',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-            Positioned(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.md,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'A little closer\nto extraordinary.',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Find your journey ↗',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: const Text(
-                          'Tiger\'s Nest · 3,120 m',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _OperatorsSliver extends ConsumerWidget {
+  const _OperatorsSliver({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final operatorsAsync = ref.watch(verifiedOperatorsProvider);
+    return operatorsAsync.when(
+      loading: () => SliverPadding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        sliver: SliverList.separated(
+          itemCount: 3,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+          itemBuilder: (_, _) => const ItineraryCardSkeleton(),
+        ),
+      ),
+      error: (error, _) => SliverToBoxAdapter(
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.5,
+          child: ErrorState(
+            message: '$error',
+            onRetry: () => ref.invalidate(verifiedOperatorsProvider),
+          ),
+        ),
+      ),
+      data: (operators) {
+        final q = query.trim().toLowerCase();
+        final shown = q.isEmpty
+            ? operators
+            : operators.where((o) => o.name.toLowerCase().contains(q)).toList();
+        if (shown.isEmpty) {
+          return SliverToBoxAdapter(
+            child: _EmptyState(
+              icon: Icons.groups_outlined,
+              title: operators.isEmpty ? 'No operators yet' : 'No matches',
+              message: operators.isEmpty
+                  ? 'Verified operators will appear here soon.'
+                  : 'Try a different name.',
+            ),
+          );
+        }
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.xl + AppSpacing.lg,
+          ),
+          sliver: SliverList.separated(
+            itemCount: shown.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+            itemBuilder: (context, i) => i == 0
+                ? const Text(
+                    'Bhutanese tour operators whose information our team has checked. '
+                    'Tap one to see their packages, feedback, and to chat.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.stoneGrey,
+                      height: 1.45,
+                    ),
+                  )
+                : OperatorCard(summary: shown[i - 1]),
+          ),
+        );
+      },
     );
   }
 }
@@ -453,7 +578,10 @@ class _EmptyState extends StatelessWidget {
           ),
           if (onReset != null) ...[
             const SizedBox(height: AppSpacing.md),
-            OutlinedButton(onPressed: onReset, child: Text(resetLabel ?? 'Reset')),
+            OutlinedButton(
+              onPressed: onReset,
+              child: Text(resetLabel ?? 'Reset'),
+            ),
           ],
         ],
       ),

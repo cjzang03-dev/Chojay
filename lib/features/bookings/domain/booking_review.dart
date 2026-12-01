@@ -6,18 +6,19 @@
 class BookingReview {
   const BookingReview({
     required this.itineraryBookingId,
-    required this.rating,
+    this.rating,
     this.comment,
   });
 
   final String itineraryBookingId;
-  final int rating;
+  /// Only present on older star-rated reviews; feedback is written-only now.
+  final int? rating;
   final String? comment;
 
   factory BookingReview.fromJson(Map<String, dynamic> json) {
     return BookingReview(
       itineraryBookingId: json['itinerary_booking_id'] as String,
-      rating: json['rating'] as int,
+      rating: json['rating'] as int?,
       comment: json['comment'] as String?,
     );
   }

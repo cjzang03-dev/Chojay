@@ -57,6 +57,14 @@ jobs:
 
       - run: flutter pub get
 
+      # Stop before building if the code has errors or a test fails.
+      # (Style hints are reported but don't fail the build.)
+      - name: Check code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
       - name: Install fixed debug keystore (stable SHA-1 across builds)
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}

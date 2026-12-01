@@ -118,7 +118,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   if (itinerary.indicativePrice != null &&
                       itinerary.indicativePrice!.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    _PriceSection(price: itinerary.indicativePrice!),
+                    _PriceSection(itinerary: itinerary),
                   ],
                   const SizedBox(height: 24),
                   _TabRow(
@@ -139,7 +139,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   Text(
                     detail.approvedOperators.isEmpty
                         ? 'No operators approved for this itinerary yet.'
-                        : 'Tap an operator to request a quote.',
+                        : 'Choose who you\'d like to book with.',
                     style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
                   ),
                   const SizedBox(height: 12),
@@ -163,21 +163,19 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           ),
         ],
       ),
-      bottomNavigationBar: itinerary.indicativePrice == null
-          ? null
-          : _BottomPriceBar(
-              price: itinerary.indicativePrice!,
-              hasOperators: detail.approvedOperators.isNotEmpty,
-              onPressed: _scrollToOperators,
-            ),
+      bottomNavigationBar: _BottomPriceBar(
+        itinerary: itinerary,
+        hasOperators: detail.approvedOperators.isNotEmpty,
+        onPressed: _scrollToOperators,
+      ),
     );
   }
 }
 
 class _PriceSection extends StatelessWidget {
-  const _PriceSection({required this.price});
+  const _PriceSection({required this.itinerary});
 
-  final String price;
+  final Itinerary itinerary;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +185,7 @@ class _PriceSection extends StatelessWidget {
         Text('Sample price', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'from $price',
+          'from ${itinerary.indicativePrice}',
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -195,9 +193,9 @@ class _PriceSection extends StatelessWidget {
             height: 1.4,
           ),
         ),
-        const Text(
-          'Government fees & flights extra',
-          style: TextStyle(fontSize: 12, color: AppColors.stoneGrey),
+        Text(
+          itinerary.extrasNote,
+          style: const TextStyle(fontSize: 12, color: AppColors.stoneGrey),
         ),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -208,17 +206,17 @@ class _PriceSection extends StatelessWidget {
               'Price details',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
-            children: const [
+            children: [
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'This is a sample price to help you compare trips, not a '
                   'final charge. Government fees (the Sustainable '
-                  'Development Fee) vary by nationality and age, and '
-                  'flights aren\'t included. Request a quote and your '
-                  'operator will send an itemized price for your exact '
-                  'dates and group.',
-                  style: TextStyle(fontSize: 12, color: AppColors.stoneGrey, height: 1.5),
+                  'Development Fee) vary by nationality and age'
+                  '${itinerary.includesFlight ? '' : ', and international flights aren\'t included'}. '
+                  'Send a booking request and your operator will confirm '
+                  'the exact price for your dates and group before you pay.',
+                  style: const TextStyle(fontSize: 12, color: AppColors.stoneGrey, height: 1.5),
                 ),
               ),
             ],
@@ -376,7 +374,7 @@ class _IncludedTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final item in notIncluded)
-          _ChecklistRow(label: item, icon: Icons.cancel_rounded, color: AppColors.stoneGreyLight),
+          _ChecklistRow(label: item, icon: Icons.cancel_rounded, color: AppColors.stoneGrey),
       ],
     );
   }
@@ -414,12 +412,12 @@ class _BookingTermsTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: const [
         Text(
-          'A quote is not a booking.',
+          'A booking request isn\'t a payment.',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         SizedBox(height: 8),
         Text(
-          'Requesting a quote starts a conversation with the operator — it '
+          'Sending a booking request starts a conversation with the operator — it '
           'doesn\'t charge you or confirm anything. Before you pay a '
           'deposit or final payment, review directly with the operator:',
           style: TextStyle(height: 1.5, color: AppColors.stoneGrey),
@@ -430,13 +428,21 @@ class _BookingTermsTab extends StatelessWidget {
         _TermBullet('Deposit amount and when it\'s due'),
         _TermBullet('Cancellation policy'),
         _TermBullet('Refund terms'),
+        SizedBox(height: 10),
+        Text(
+          'If the operator doesn\'t give you their own terms in writing, our '
+          'standard refund policy applies: a full refund if you cancel 30 '
+          'days or more before arrival. See Profile → Privacy & account → '
+          'Refund Policy.',
+          style: TextStyle(height: 1.5, color: AppColors.stoneGrey),
+        ),
       ],
     );
   }
 }
 
 class _TermBullet extends StatelessWidget {
-  const _TermBullet(this.label, {super.key});
+  const _TermBullet(this.label);
 
   final String label;
 
@@ -459,35 +465,21 @@ class _TermBullet extends StatelessWidget {
 
 class _BottomPriceBar extends StatelessWidget {
   const _BottomPriceBar({
-    required this.price,
+    required this.itinerary,
     required this.hasOperators,
     required this.onPressed,
   });
 
-  final String price;
+  final Itinerary itinerary;
   final bool hasOperators;
   final VoidCallback onPressed;
 
-  /// Some itineraries' price text is a full sentence with a parenthetical
-  /// regional-pricing note (e.g. "$300 – 700 per person (Nu. 2,000 – 5,000
-  /// for Indian/Regional tourists)") — fine in the scrollable body (added
-  /// above, under "Sample price"), but left unbounded here it wrapped
-  /// across many lines and inflated this sticky bar to take up most of the
-  /// screen, squeezing the entire page above it into a sliver and making
-  /// the CTA look broken (nothing visible to scroll to). Keep this bar's
-  /// own copy short and single-line; the full text always has room up in
-  /// the body.
-  String get _shortPrice {
-    final parenIndex = price.indexOf('(');
-    final head = parenIndex == -1 ? price : price.substring(0, parenIndex);
-    return head.trim().isEmpty ? price : head.trim();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final price = itinerary.shortPrice;
     return SafeArea(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
@@ -501,33 +493,53 @@ class _BottomPriceBar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
+              // mainAxisSize.min: a Column defaults to the tallest height
+              // it's allowed, and a Scaffold's bottom bar is allowed the
+              // whole screen — that's what made this bar cover the page.
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Sample price · from $_shortPrice',
+                    price == null ? 'Price on request' : 'Sample price · from $price',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: AppColors.himalayanGreenDark,
                     ),
                   ),
-                  const Text(
-                    'per person · fees & flights extra',
-                    style: TextStyle(fontSize: 11, color: AppColors.stoneGrey),
+                  Text(
+                    '${price == null ? '' : 'per person · '}${itinerary.extrasNote.toLowerCase()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: AppColors.stoneGrey),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            SizedBox(
-              width: 170,
-              child: ElevatedButton(
-                onPressed: hasOperators ? onPressed : null,
-                child: Text(hasOperators ? 'Request a quote' : 'Not yet bookable'),
-              ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ElevatedButton(
+                  onPressed: hasOperators ? onPressed : null,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                  ),
+                  child: Text(hasOperators ? 'Book this trip' : 'Not yet bookable'),
+                ),
+                if (hasOperators)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 3),
+                    child: Text(
+                      'No payment yet',
+                      style: TextStyle(fontSize: 10.5, color: AppColors.stoneGrey),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

@@ -19,19 +19,28 @@ class FavoriteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = compact ? 32.0 : 40.0;
-    return Material(
-      color: Colors.white.withValues(alpha: 0.92),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onPressed,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(
-            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            color: isFavorite ? AppColors.errorRed : AppColors.himalayanGreenDark,
-            size: compact ? 18 : 22,
+    return Semantics(
+      button: true,
+      label: isFavorite ? 'Remove from saved' : 'Save',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.92),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: isFavorite
+                  ? AppColors.errorRed
+                  : AppColors.himalayanGreenDark,
+              size: compact ? 18 : 22,
+            ),
           ),
         ),
       ),

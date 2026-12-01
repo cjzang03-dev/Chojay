@@ -177,7 +177,7 @@ class _StatusBanner extends StatelessWidget {
     final (color, label, icon) = switch (status) {
       'approved' => (AppColors.himalayanGreen, 'Approved — visible to tourists', Icons.check_circle_outline),
       'rejected' => (AppColors.errorRed, 'Application not approved', Icons.cancel_outlined),
-      _ => (AppColors.saffron, 'Application pending admin review', Icons.hourglass_top_rounded),
+      _ => (AppColors.goldText, 'Application pending admin review', Icons.hourglass_top_rounded),
     };
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),

@@ -68,44 +68,64 @@ class BookingsRepository {
     };
   }
 
-  /// Leaves a review for a booking. Per product decision (matching the
-  /// website's `ItineraryBookingReviewForm`), this is only meant to be
-  /// called once the trip's travel start date has passed — enforced by
-  /// the caller UI, not by RLS.
-  Future<void> submitReview({
+  /// Leaves written feedback for a confirmed booking whose trip has
+  /// started (enforced by the UI, matching the website). Feedback is
+  /// written-only — no star rating.
+  Future<void> submitFeedback({
     required String itineraryBookingId,
     required String itineraryId,
     required String operatorId,
-    required int rating,
-    String? comment,
+    required String comment,
     String? itineraryTitle,
   }) async {
     final touristId = supabase.auth.currentUser?.id;
     if (touristId == null) {
-      throw StateError('Must be signed in to leave a review.');
+      throw StateError('Must be signed in to leave feedback.');
     }
     await supabase.from('itinerary_booking_reviews').insert({
       'itinerary_booking_id': itineraryBookingId,
       'itinerary_id': itineraryId,
       'operator_id': operatorId,
       'tourist_id': touristId,
-      'rating': rating,
       'comment': comment,
     });
 
-    // Best-effort: the review itself already succeeded above.
+    // Best-effort: the feedback itself already succeeded above.
     try {
       await supabase.from('notifications').insert({
         'user_id': operatorId,
-        'title': '⭐ New $rating-star review!',
-        'message': comment != null && comment.isNotEmpty
-            ? '"${comment.length > 80 ? '${comment.substring(0, 80)}...' : comment}"'
-            : 'A traveler left you a $rating-star rating'
-                '${itineraryTitle != null ? ' for "$itineraryTitle"' : ''}.',
+        'title': 'New feedback from a traveler',
+        'message':
+            '"${comment.length > 80 ? '${comment.substring(0, 80)}...' : comment}"'
+            '${itineraryTitle != null ? ' — $itineraryTitle' : ''}',
         'type': 'success',
       });
-    } catch (_) {
-      // Notification failure shouldn't surface as a review-submit error.
+    } catch (_) {}
+  }
+
+  /// Cancels a request the operator hasn't answered yet. The database only
+  /// allows a tourist to move their own 'requested' booking to 'cancelled'.
+  Future<void> cancelRequest(BookingRequest booking) async {
+    final touristId = supabase.auth.currentUser?.id;
+    if (touristId == null) throw StateError('Must be signed in.');
+    final updated = await supabase
+        .from('itinerary_bookings')
+        .update({'status': 'cancelled'})
+        .eq('id', booking.id)
+        .eq('tourist_id', touristId)
+        .eq('status', 'requested')
+        .select('id');
+    if (updated.isEmpty) {
+      throw StateError('This request can no longer be cancelled — the operator may have just replied.');
     }
+    try {
+      await supabase.from('notifications').insert({
+        'user_id': booking.operatorId,
+        'title': 'Booking request cancelled',
+        'message': 'A traveler cancelled their request'
+            '${booking.itineraryTitle != null ? ' for "${booking.itineraryTitle}"' : ''}.',
+        'type': 'info',
+      });
+    } catch (_) {}
   }
 }
