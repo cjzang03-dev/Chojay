@@ -118,7 +118,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
         await chatRepository.sendMessage(
           conversationId: conversationId,
           receiverId: widget.operator.profileId,
-          content: 'New quote request: "${widget.itinerary.title}" — '
+          content: 'New booking request: "${widget.itinerary.title}" — '
               '$dateLabel, $_travelerCount traveler(s), $_nationality passport. '
               '${widget.itinerary.indicativePrice ?? ''} sample price — '
               'let\'s confirm exact details here.',
@@ -163,7 +163,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
         : '${_travelStartDate!.year}-${_travelStartDate!.month.toString().padLeft(2, '0')}-${_travelStartDate!.day.toString().padLeft(2, '0')}';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Request a quote')),
+      appBar: AppBar(title: const Text('Book this trip')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -191,7 +191,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                     Text(
                       'Government fees depend on nationality and age — '
                       'confirm current rates with your operator. This isn\'t '
-                      'a final charge; a quote request is not a booking.',
+                      'a final charge — nothing is paid until the operator confirms.',
                       style: TextStyle(fontSize: 12, color: AppColors.stoneGrey, height: 1.4),
                     ),
                   ],
@@ -276,7 +276,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Send quote request'),
+                : const Text('Send booking request'),
           ),
         ],
       ),

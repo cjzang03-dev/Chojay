@@ -48,7 +48,7 @@ class BookingsScreen extends ConsumerWidget {
                       icon: Icons.calendar_month_outlined,
                       title: 'Your next chapter starts here',
                       message: 'Find a journey that feels like you, and '
-                          'request a quote from an approved operator to '
+                          'send a booking request to an operator to '
                           'see it here.',
                     ),
                   ),

@@ -17,6 +17,8 @@ class Itinerary {
     this.coverPhotoUrl,
     this.category,
     required this.status,
+    this.source,
+    this.createdBy,
   });
 
   final String id;
@@ -32,6 +34,31 @@ class Itinerary {
   final String? coverPhotoUrl;
   final String? category;
   final String status;
+
+  /// 'admin' (or null, for rows created before the column existed) for our
+  /// own curated itineraries; 'operator_proposed' for an operator's package.
+  final String? source;
+  final String? createdBy;
+
+  bool get isCurated => source == null || source == 'admin';
+
+  /// The price without any trailing "per person" or parenthetical note, for
+  /// places with room for one short line (cards, the sticky price bar). The
+  /// full text is shown on the itinerary page itself.
+  String? get shortPrice {
+    final price = indicativePrice?.trim();
+    if (price == null || price.isEmpty) return null;
+    final paren = price.indexOf('(');
+    var head = (paren == -1 ? price : price.substring(0, paren)).trim();
+    head = head.replaceAll(RegExp(r'\s*(/\s*person|per\s+person|pp)\s*$', caseSensitive: false), '').trim();
+    return head.isEmpty ? price : head;
+  }
+
+  /// What's not in the price — flights only when the operator hasn't marked
+  /// them as included, so we never say "flights extra" next to "Flights
+  /// included".
+  String get extrasNote =>
+      includesFlight ? 'Government fees extra' : 'Government fees & flights extra';
 
   /// e.g. "7 Days / 6 Nights" — the common trip-length phrasing for Bhutan
   /// itineraries. Falls back to just the day count if unset.
@@ -84,6 +111,8 @@ class Itinerary {
       coverPhotoUrl: json['cover_photo_url'] as String?,
       category: json['category'] as String?,
       status: json['status'] as String? ?? 'draft',
+      source: json['source'] as String?,
+      createdBy: json['created_by'] as String?,
     );
   }
 }

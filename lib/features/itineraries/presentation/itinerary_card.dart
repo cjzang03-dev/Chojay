@@ -102,7 +102,7 @@ class ItineraryCard extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 10),
-                  if (itinerary.indicativePrice != null) ...[
+                  if (itinerary.shortPrice != null) ...[
                     RichText(
                       text: TextSpan(
                         style: const TextStyle(
@@ -119,7 +119,7 @@ class ItineraryCard extends ConsumerWidget {
                               color: AppColors.stoneGrey,
                             ),
                           ),
-                          TextSpan(text: itinerary.indicativePrice!),
+                          TextSpan(text: itinerary.shortPrice!),
                           const TextSpan(
                             text: ' / person',
                             style: TextStyle(
@@ -134,10 +134,10 @@ class ItineraryCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Government fees & flights extra',
-                            style: TextStyle(fontSize: 11, color: AppColors.stoneGrey),
+                            itinerary.extrasNote,
+                            style: const TextStyle(fontSize: 11, color: AppColors.stoneGrey),
                           ),
                         ),
                         if (itinerary.includesFlight)
