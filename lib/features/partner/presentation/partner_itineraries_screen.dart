@@ -52,7 +52,10 @@ class PartnerItinerariesScreen extends ConsumerWidget {
               ),
             ],
           ),
-          data: (itineraries) {
+          data: (all) {
+            // Partners apply to run our planned itineraries only, not other
+            // operators' own packages.
+            final itineraries = all.where((i) => i.isCurated).toList();
             if (itineraries.isEmpty) {
               return ListView(
                 children: const [
@@ -191,7 +194,13 @@ class _StatusBanner extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 8),
-          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
