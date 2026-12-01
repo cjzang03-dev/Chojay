@@ -244,7 +244,7 @@ class _Badge extends StatelessWidget {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: dark ? Colors.white : AppColors.saffron,
+          color: dark ? Colors.white : AppColors.goldText,
         ),
       ),
     );

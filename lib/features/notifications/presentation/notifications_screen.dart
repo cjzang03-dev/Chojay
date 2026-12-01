@@ -73,7 +73,7 @@ class _NotificationTile extends StatelessWidget {
     final (icon, color) = switch (notification.type) {
       'success' => (Icons.check_circle_rounded, AppColors.himalayanGreen),
       'error' => (Icons.error_rounded, AppColors.errorRed),
-      'message' => (Icons.chat_bubble_rounded, AppColors.saffron),
+      'message' => (Icons.chat_bubble_rounded, AppColors.goldText),
       _ => (Icons.notifications_rounded, AppColors.stoneGrey),
     };
 
@@ -99,7 +99,7 @@ class _NotificationTile extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: const BoxDecoration(
-                  color: AppColors.saffron,
+                  color: AppColors.goldText,
                   shape: BoxShape.circle,
                 ),
               ),

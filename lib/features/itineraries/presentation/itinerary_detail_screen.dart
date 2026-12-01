@@ -376,7 +376,7 @@ class _IncludedTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final item in notIncluded)
-          _ChecklistRow(label: item, icon: Icons.cancel_rounded, color: AppColors.stoneGreyLight),
+          _ChecklistRow(label: item, icon: Icons.cancel_rounded, color: AppColors.stoneGrey),
       ],
     );
   }

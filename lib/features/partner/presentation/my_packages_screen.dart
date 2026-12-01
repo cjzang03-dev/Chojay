@@ -100,7 +100,7 @@ class _PackageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color) = switch (package.status) {
       'published' => ('Published', AppColors.himalayanGreen),
-      'pending_review' => ('Pending review', AppColors.saffron),
+      'pending_review' => ('Pending review', AppColors.goldText),
       'archived' => ('Archived', AppColors.stoneGrey),
       _ => ('Draft', AppColors.stoneGrey),
     };

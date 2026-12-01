@@ -13,6 +13,9 @@ class AppColors {
   static const himalayanGreenDark = Color(0xFF2B2B2B); // headings / dark text (charcoal)
   static const himalayanGreenLight = Color(0xFFC99A35); // gold, used in gradients against the dark heading color
   static const saffron = Color(0xFFE4B652); // accent, used sparingly
+  // Bright gold fails contrast as text on light backgrounds (1.9:1); use
+  // this darker gold (6.4:1) for any gold text, icon or status label.
+  static const goldText = Color(0xFF7A5A10);
   static const cloudWhite = Color(0xFFFFFFFF);
   static const mist = Color(0xFFF3EADB); // subtle fills, skeletons (sand)
   static const stoneGrey = Color(0xFF5E5A53);

@@ -316,7 +316,7 @@ class _StatusChip extends StatelessWidget {
       'confirmed' => (AppColors.himalayanGreen, 'Confirmed'),
       'declined' => (AppColors.errorRed, 'Declined'),
       'cancelled' => (AppColors.stoneGrey, 'Cancelled'),
-      _ => (AppColors.saffron, 'Requested'),
+      _ => (AppColors.goldText, 'Requested'),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
