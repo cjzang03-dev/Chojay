@@ -1,15 +1,13 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-import '../../../core/config/links.dart';
+import '../../../core/utils/friendly_error.dart';
 import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// Sends feedback to the team. It goes through the website's checked
-/// /api/feedback route (sign-in check, rate limit), and shows up on the
-/// website's admin Feedback page.
+/// Sends feedback to the team through the `submit_feedback` database
+/// function (sign-in check, topic list, length and rate limits; see
+/// RUN_THIS_4_app_feedback.sql). It shows up on the website's admin
+/// Feedback page.
 class SendFeedbackScreen extends StatefulWidget {
   const SendFeedbackScreen({super.key});
 
@@ -43,35 +41,18 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
       _snack('Please write a little more so we can understand.');
       return;
     }
-    final token = supabase.auth.currentSession?.accessToken;
-    if (token == null) {
-      _snack('Please sign in again first.');
-      return;
-    }
     setState(() => _sending = true);
     try {
-      final res = await http
-          .post(
-            Uri.parse('${SiteLinks.base}/api/feedback'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'category': _category, 'message': text, 'accessToken': token}),
-          )
+      await supabase
+          .rpc('submit_feedback', params: {'p_category': _category, 'p_message': text})
           .timeout(const Duration(seconds: 20));
       if (!mounted) return;
-      if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Thank you! Your feedback was sent.')),
-        );
-        Navigator.of(context).pop();
-      } else if (res.statusCode == 429) {
-        _snack('You\'ve sent several already — please try again in an hour.');
-      } else if (res.statusCode == 401) {
-        _snack('Please sign out and back in, then try again.');
-      } else {
-        _snack('Couldn\'t send it right now. Please try again.');
-      }
-    } catch (_) {
-      if (mounted) _snack('Check your internet connection and try again.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thank you! Your feedback was sent.')),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) _snack('Couldn\'t send it. ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _sending = false);
     }

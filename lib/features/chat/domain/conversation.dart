@@ -50,7 +50,7 @@ class Conversation {
       otherUserId: otherUserId,
       lastMessage: json['last_message'] as String?,
       lastMessageAt: json['last_message_at'] != null
-          ? DateTime.parse(json['last_message_at'] as String)
+          ? DateTime.parse(json['last_message_at'] as String).toLocal()
           : null,
       otherFullName: otherProfile?['full_name'] as String?,
       otherPhotoUrl: otherProfile?['photo_url'] as String?,
@@ -87,7 +87,7 @@ class ChatMessage {
       receiverId: json['receiver_id'] as String,
       content: json['content'] as String,
       read: json['read'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     );
   }
 }

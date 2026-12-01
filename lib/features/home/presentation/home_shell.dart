@@ -7,12 +7,20 @@ import '../../chat/presentation/chat_list_screen.dart';
 import '../../favorites/presentation/favorites_screen.dart';
 import '../../itineraries/presentation/itineraries_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../../bookings/data/bookings_providers.dart';
 
 /// The signed-in tourist's main shell: Explore, Saved, My trips, Chat,
 /// Profile. Chat was dropped as its own tab in an earlier pass (the
 /// assumption being every conversation here starts from a booking) but
 /// that made it undiscoverable as a standalone inbox — restored as a tab
 /// per explicit feedback.
+/// Which bottom tab is showing, so other screens can switch tabs (e.g. a
+/// sent booking request opens My trips).
+final homeTabProvider = StateProvider<int>((ref) => 0);
+
+const homeTabMyTrips = 2;
+const homeTabChat = 3;
+
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -21,8 +29,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  int _index = 0;
-
   static const _tabs = [
     ItinerariesScreen(),
     FavoritesScreen(),
@@ -34,11 +40,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final unread = ref.watch(unreadMessageCountProvider);
+    final index = ref.watch(homeTabProvider);
     return Scaffold(
-      body: IndexedStack(index: _index, children: _tabs),
+      body: IndexedStack(index: index, children: _tabs),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) {
+          // These lists stay loaded in the background (the Chat badge keeps
+          // conversations alive), so reload them whenever they're opened.
+          if (i == homeTabChat) ref.invalidate(conversationsProvider);
+          if (i == homeTabMyTrips) ref.invalidate(myBookingsProvider);
+          ref.read(homeTabProvider.notifier).state = i;
+        },
         destinations: [
           const NavigationDestination(
             icon: Icon(Icons.explore_outlined),

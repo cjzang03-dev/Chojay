@@ -25,7 +25,7 @@ class AppNotification {
       message: json['message'] as String? ?? '',
       type: json['type'] as String? ?? 'info',
       isRead: json['read'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     );
   }
 }

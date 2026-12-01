@@ -9,22 +9,12 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository();
 });
 
-/// Bootstraps a `profiles` row the moment a sign-in's session lands. Every
-/// platform now signs in through the same external-browser OAuth redirect
-/// (see [AuthRepository.signInWithGoogle]), which returns before sign-in
-/// actually completes, so this listener — not the call site — is what
-/// actually creates the profile. Watched once from `ChojayApp` so it lives
-/// for the app's lifetime.
-final authBootstrapProvider = Provider<void>((ref) {
-  final repo = ref.watch(authRepositoryProvider);
-  final subscription = repo.authStateChanges.listen((state) async {
-    if (state.event == AuthChangeEvent.signedIn) {
-      final intent = await repo.consumePendingIntent();
-      await repo.ensureProfile(intent);
-    }
-  });
-  ref.onDispose(subscription.cancel);
-});
+/// Kept so `ChojayApp` can keep watching it. Creating the `profiles` row
+/// moved into [currentProfileProvider], so the decision about which screens
+/// to open always waits for it; doing it in an auth listener here raced that
+/// decision, and a new guide or operator often landed in the traveller
+/// screens because their profile didn't exist yet.
+final authBootstrapProvider = Provider<void>((ref) {});
 
 /// The live Supabase auth state; the router redirect and sign-in screen
 /// both key off this rather than polling `currentUser` directly.
@@ -47,11 +37,17 @@ final currentProfileProvider = FutureProvider<Profile?>((ref) async {
   final userId = supabase.auth.currentUser?.id;
   if (userId == null) return null;
 
-  final row = await supabase
-      .from('profiles')
-      .select()
-      .eq('id', userId)
-      .maybeSingle();
+  Future<Map<String, dynamic>?> fetch() =>
+      supabase.from('profiles').select().eq('id', userId).maybeSingle();
+
+  var row = await fetch();
+  if (row == null) {
+    // First sign-in: create the profile as the role they chose (traveller,
+    // guide or operator) before anything decides where to send them.
+    final repo = ref.read(authRepositoryProvider);
+    await repo.ensureProfile(await repo.consumePendingIntent());
+    row = await fetch();
+  }
   if (row == null) return null;
   return Profile.fromJson(row);
 });
