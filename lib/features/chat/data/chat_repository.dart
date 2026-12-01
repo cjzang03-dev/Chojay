@@ -100,7 +100,7 @@ class ChatRepository {
         .from('messages')
         .select()
         .eq('conversation_id', conversationId)
-        .order('created_at');
+        .order('created_at', ascending: true);
 
     await supabase
         .from('messages')

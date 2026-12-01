@@ -71,7 +71,7 @@ class OperatorPackagesRepository {
         .from('itinerary_days')
         .select('id, title, description')
         .eq('itinerary_id', id)
-        .order('day_number');
+        .order('day_number', ascending: true);
     final days = dayRows
         .map((d) => PackageDay(
               id: d['id'] as String,

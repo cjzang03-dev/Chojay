@@ -40,7 +40,7 @@ class ItinerariesRepository {
         .from('itinerary_days')
         .select()
         .eq('itinerary_id', itineraryId)
-        .order('day_number');
+        .order('day_number', ascending: true);
     return rows.map(ItineraryDay.fromJson).toList();
   }
 

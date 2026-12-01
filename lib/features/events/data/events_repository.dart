@@ -60,7 +60,8 @@ class EventsRepository {
         .from('events')
         .select()
         .gte('end_date', today)
-        .order('start_date')
+        // Soonest first (postgrest-dart sorts descending unless told otherwise).
+        .order('start_date', ascending: true)
         .limit(limit);
     return rows.map(BhutanEvent.fromJson).toList();
   }
