@@ -12,6 +12,7 @@ class Profile {
     this.country,
     this.bio,
     this.photoUrl,
+    this.isAdmin = false,
   });
 
   final String id;
@@ -24,8 +25,20 @@ class Profile {
   final String? country;
   final String? bio;
   final String? photoUrl;
+  final bool isAdmin;
 
   bool get isPartner => userType == 'guide' || userType == 'operator';
+
+  /// What to show under the name: the account's role, in plain words.
+  String get roleLabel {
+    if (isAdmin) return 'Admin';
+    return switch (userType) {
+      'operator' => 'Tour operator',
+      'guide' => 'Guide',
+      'local_business' || 'local' => 'Local business',
+      _ => 'Traveler',
+    };
+  }
 
   factory Profile.fromJson(Map<String, dynamic> json) {
     return Profile(
@@ -39,6 +52,7 @@ class Profile {
       country: json['country'] as String?,
       bio: json['bio'] as String?,
       photoUrl: json['photo_url'] as String?,
+      isAdmin: json['is_admin'] as bool? ?? false,
     );
   }
 }

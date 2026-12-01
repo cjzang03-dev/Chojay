@@ -182,6 +182,8 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      const _HeroCard(),
+                      const SizedBox(height: AppSpacing.md),
                       SegmentedButton<_ExploreMode>(
                         showSelectedIcon: false,
                         expandedInsets: EdgeInsets.zero,
@@ -231,7 +233,6 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                 _OperatorsSliver(query: _query)
               else ...[
                 const SliverToBoxAdapter(child: FestivalsRow()),
-                const SliverToBoxAdapter(child: _BeforeYouGoCard()),
                 itinerariesAsync.when(
                   loading: () => SliverPadding(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -378,68 +379,83 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
 
 enum _ExploreMode { itineraries, operators }
 
-class _BeforeYouGoCard extends StatelessWidget {
-  const _BeforeYouGoCard();
+/// The Tiger's Nest picture at the top of Explore. Tapping it, or its
+/// "Before you go" pill, opens the visa, fees and seasons guide.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        0,
-      ),
+    return Semantics(
+      button: true,
+      label: 'Before you go: visa, fees, best seasons and money',
+      excludeSemantics: true,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Material(
-          child: InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
-            ),
-            child: Ink(
-              height: 92,
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/images/tigers_nest.jpg'),
-                  fit: BoxFit.cover,
-                  colorFilter: ColorFilter.mode(
-                    Color(0x99000000),
-                    BlendMode.darken,
-                  ),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: AspectRatio(
+          aspectRatio: 16 / 10,
+          child: Material(
+            child: Ink.image(
+              image: const AssetImage('assets/images/tigers_nest.jpg'),
+              fit: BoxFit.cover,
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
                 ),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Row(
-                  children: [
-                    Icon(Icons.assignment_outlined, color: Colors.white),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Before you go',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Visa, fees, best seasons & money',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.6),
+                        Colors.black.withValues(alpha: 0.05),
+                      ],
                     ),
-                    Icon(Icons.chevron_right_rounded, color: Colors.white),
-                  ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'PARO, BHUTAN',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'A little closer\nto extraordinary.',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.assignment_outlined, color: Colors.white, size: 16),
+                              SizedBox(width: 6),
+                              Text(
+                                'Before you go',
+                                style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                              ),
+                              Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

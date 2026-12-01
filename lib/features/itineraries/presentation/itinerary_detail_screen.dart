@@ -291,9 +291,8 @@ class _OverviewTab extends StatelessWidget {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Planned with local expertise — every operator below is a '
-                  'licensed Bhutanese operator or guide, verified before you '
-                  'commit to anything.',
+                  'Planned with local expertise. Every operator below is '
+                  'Bhutanese, and our team has checked their information.',
                   style: TextStyle(fontSize: 12.5, color: AppColors.himalayanGreenDark, height: 1.5),
                 ),
               ),
