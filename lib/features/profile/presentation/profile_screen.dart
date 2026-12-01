@@ -2,22 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/links.dart';
+import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../currency/presentation/exchange_rate_card.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../travel_info/presentation/before_you_go_screen.dart';
 import 'edit_profile_screen.dart';
 import 'privacy_account_screen.dart';
-import 'travel_preferences_screen.dart';
+
+/// The team's WhatsApp number, set by the admin on the website
+/// (platform_settings.whatsapp_number) — the same number the website's
+/// WhatsApp button uses.
+final supportWhatsAppProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final row = await supabase
+      .from('platform_settings')
+      .select('whatsapp_number')
+      .eq('id', 1)
+      .maybeSingle();
+  final digits = (row?['whatsapp_number'] as String?)?.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits == null || digits.isEmpty ? null : digits;
+});
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _openHelpAndSupport(BuildContext context) async {
-    final uri = Uri.parse('https://journeyinbhutan.com/bhutan-travel-info');
+  Future<void> _contactUs(BuildContext context, String? whatsApp) async {
+    final uri = whatsApp != null
+        ? Uri.parse('https://wa.me/$whatsApp')
+        : Uri(scheme: 'mailto', path: SiteLinks.supportEmail, query: 'subject=Help%20with%20my%20trip');
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Couldn\'t open the travel guide.')),
+        const SnackBar(content: Text('Couldn\'t open WhatsApp or email.')),
       );
     }
   }
@@ -28,6 +46,7 @@ class ProfileScreen extends ConsumerWidget {
     // Re-read on auth-state changes so sign-out reflects immediately.
     ref.watch(authStateProvider);
     final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final whatsApp = ref.watch(supportWhatsAppProvider).valueOrNull;
 
     // profiles.full_name/photo_url (editable in-app) win once set; Google's
     // own metadata is just the fallback for a brand-new profile.
@@ -103,6 +122,8 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          const ExchangeRateCard(),
           const SizedBox(height: AppSpacing.lg),
           const Text(
             'ACCOUNT & PREFERENCES',
@@ -129,15 +150,6 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
-                  icon: Icons.public_rounded,
-                  label: 'Travel preferences',
-                  subtitle: 'USD · English',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TravelPreferencesScreen()),
-                  ),
-                ),
-                const Divider(height: 1, indent: 56),
-                _MenuRow(
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifications',
                   onTap: () => Navigator.of(context).push(
@@ -147,10 +159,19 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
-                  icon: Icons.help_outline_rounded,
-                  label: 'Help & support',
-                  subtitle: 'Bhutan travel essentials',
-                  onTap: () => _openHelpAndSupport(context),
+                  icon: Icons.assignment_outlined,
+                  label: 'Before you go',
+                  subtitle: 'Visa, fees, seasons & money',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
+                  ),
+                ),
+                const Divider(height: 1, indent: 56),
+                _MenuRow(
+                  icon: Icons.support_agent_rounded,
+                  label: 'Contact us',
+                  subtitle: whatsApp != null ? 'WhatsApp our team' : 'Email our team',
+                  onTap: () => _contactUs(context, whatsApp),
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
