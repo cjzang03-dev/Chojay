@@ -16,6 +16,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Needed to publish the tester download (the "beta" release below).
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -85,6 +88,33 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           grep "SHA1:" debug-keystore-info.txt >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      # One fixed, public link for testers that always serves the newest
+      # build: https://github.com/<owner>/<repo>/releases/download/beta/JourneyInBhutan-beta.apk
+      - name: Publish tester download
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk JourneyInBhutan-beta.apk
+          cat > beta-notes.md <<'NOTES'
+          Test version of the Journey in Bhutan app for Android.
+
+          **Install**
+          1. Download **JourneyInBhutan-beta.apk** below on your Android phone.
+          2. Open it. If asked, allow your browser or Files app to install apps.
+          3. Sign in with Google.
+
+          **Feedback:** in the app, go to Profile → Send feedback. Thank you!
+
+          This is a test build, so you may see bugs. iPhone isn't supported yet.
+          NOTES
+          if gh release view beta >/dev/null 2>&1; then
+            gh release edit beta --notes-file beta-notes.md --prerelease
+          else
+            gh release create beta --title "Journey in Bhutan (test version)" --notes-file beta-notes.md --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload beta JourneyInBhutan-beta.apk --clobber
 
       - uses: actions/upload-artifact@v4
         with:
