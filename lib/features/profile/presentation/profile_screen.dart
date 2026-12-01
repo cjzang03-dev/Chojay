@@ -104,9 +104,9 @@ class ProfileScreen extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const Text(
-                        'Traveler',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      Text(
+                        profile?.roleLabel ?? 'Traveler',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
                   ),
@@ -117,12 +117,31 @@ class ProfileScreen extends ConsumerWidget {
                       builder: (_) => EditProfileScreen(profile: profile),
                     ),
                   ),
-                  icon: const Icon(Icons.edit_rounded, color: Colors.white),
+                  icon: const Icon(Icons.edit_rounded),
                   tooltip: 'Edit profile',
+                  // The app-wide icon button style is white; on this red
+                  // card that made a white pencil on a white circle.
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.18),
+                    foregroundColor: Colors.white,
+                  ),
                 ),
               ],
             ),
           ),
+          if (profile?.isAdmin ?? false) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.himalayanGreen),
+                title: const Text('Admin dashboard', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Approve operators, payments and content on the website'),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+                onTap: () => openExternal(context, SiteLinks.admin),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           const ExchangeRateCard(),
           const SizedBox(height: AppSpacing.lg),

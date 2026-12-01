@@ -90,7 +90,7 @@ class AppTheme {
           backgroundColor: AppColors.himalayanGreen,
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.himalayanGreen.withValues(alpha: 0.4),
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(50),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -104,7 +104,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
@@ -114,7 +114,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.himalayanGreenDark,
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(50),
           side: const BorderSide(color: AppColors.stoneGreyLight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -183,7 +183,7 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         elevation: 0,
-        height: 68,
+        height: 64,
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.himalayanGreen.withValues(alpha: 0.12),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -213,19 +213,24 @@ class AppTheme {
           color: AppColors.himalayanGreenDark,
           letterSpacing: -0.5,
         ),
+        // Sizes are a step below Material's defaults (28/24/22), which felt
+        // crowded on phones with the Playfair serif.
         headlineMedium: TextStyle(
           fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontSize: 25,
           fontWeight: FontWeight.w700,
           color: AppColors.himalayanGreenDark,
           letterSpacing: -0.3,
         ),
         headlineSmall: TextStyle(
           fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontSize: 21,
           fontWeight: FontWeight.w600,
           color: AppColors.himalayanGreenDark,
         ),
         titleLarge: TextStyle(
           fontFamily: GoogleFonts.playfairDisplay().fontFamily,
+          fontSize: 19,
           fontWeight: FontWeight.w600,
         ),
         titleMedium: const TextStyle(fontWeight: FontWeight.w600),

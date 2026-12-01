@@ -11,6 +11,7 @@ class SiteLinks {
   static const privacy = '$base/privacy-policy';
   static const refund = '$base/refund-policy';
   static const deleteAccount = '$base/delete-account';
+  static const admin = '$base/admin';
 
   static const supportEmail = 'journeyinbhutan2026@gmail.com';
 }

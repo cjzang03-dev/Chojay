@@ -8,25 +8,7 @@ import '../../itineraries/domain/itinerary.dart';
 import '../data/bookings_providers.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
-
-/// A short, curated list rather than every country on earth — covers the
-/// nationalities Bhutan's government fee (SDF) actually distinguishes
-/// (India, Bangladesh, Maldives pay a different rate from everyone else)
-/// plus the countries Bhutan's tourists most commonly come from.
-const _nationalities = [
-  'India',
-  'Bangladesh',
-  'Maldives',
-  'United States',
-  'United Kingdom',
-  'Australia',
-  'Canada',
-  'Germany',
-  'France',
-  'Japan',
-  'Singapore',
-  'Other',
-];
+import '../../../core/widgets/country_field.dart';
 
 /// Build order step 5: pick an operator from the approved list (already
 /// done on the detail screen), show the itinerary's indicative price as-is
@@ -176,7 +158,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(itinerary.title,
-                      style: Theme.of(context).textTheme.titleLarge),
+                      style: _sectionLabel),
                   const SizedBox(height: 4),
                   Text('with ${widget.operator.displayName} · ${widget.operator.roleLabel}',
                       style: TextStyle(color: AppColors.stoneGrey)),
@@ -202,7 +184,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Travel start date', style: Theme.of(context).textTheme.titleLarge),
+          Text('Travel start date', style: _sectionLabel),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _isSubmitting ? null : _pickDate,
@@ -210,7 +192,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             label: Text(dateLabel),
           ),
           const SizedBox(height: 24),
-          Text('Number of travelers', style: Theme.of(context).textTheme.titleLarge),
+          Text('Number of travelers', style: _sectionLabel),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -237,28 +219,21 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          Text('Passport nationality', style: Theme.of(context).textTheme.titleLarge),
+          Text('Passport nationality', style: _sectionLabel),
           const SizedBox(height: 4),
           Text(
             'Government fees depend on nationality and age.',
             style: TextStyle(fontSize: 12, color: AppColors.stoneGrey),
           ),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            value: _nationality,
-            isExpanded: true,
-            decoration: const InputDecoration(hintText: 'Select nationality'),
-            items: [
-              for (final nationality in _nationalities)
-                DropdownMenuItem(value: nationality, child: Text(nationality)),
-            ],
-            onChanged: _isSubmitting
-                ? null
-                : (value) => setState(() => _nationality = value),
+          CountryField(
+            enabled: !_isSubmitting,
+            initialValue: _nationality,
+            onChanged: (value) => setState(() => _nationality = value),
           ),
           const SizedBox(height: 24),
           Text('Anything the operator should know? (optional)',
-              style: Theme.of(context).textTheme.titleLarge),
+              style: _sectionLabel),
           const SizedBox(height: 8),
           TextField(
             controller: _notesController,
@@ -287,3 +262,5 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     );
   }
 }
+
+const _sectionLabel = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);

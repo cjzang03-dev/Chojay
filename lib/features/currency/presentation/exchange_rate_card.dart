@@ -99,8 +99,8 @@ class ExchangeRateCard extends ConsumerWidget {
                   Text(
                     code == 'INR'
                         ? 'The Ngultrum is pegged 1:1 to the Indian rupee.'
-                        : 'Updated ${formatDate(rate.updatedAt)} · The Ngultrum equals the Indian rupee. '
-                            'Banks and money changers may differ slightly.',
+                        : 'Daily rate, updated ${formatDate(rate.updatedAt)}. The Ngultrum equals the '
+                            'Indian rupee. Banks and money changers may differ slightly.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 11.5, color: AppColors.stoneGrey, height: 1.4),
                   ),

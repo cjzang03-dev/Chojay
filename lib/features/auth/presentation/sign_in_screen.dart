@@ -209,8 +209,8 @@ class _HeroPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Curated Bhutan itineraries, matched with licensed '
-                  'local guides and operators.',
+                  'Curated Bhutan itineraries with local guides and '
+                  'operators our team has checked.',
                   style: TextStyle(color: Colors.white70, height: 1.4),
                 ),
               ],
