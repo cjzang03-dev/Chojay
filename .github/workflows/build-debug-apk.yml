@@ -1,4 +1,4 @@
-name: Build debug APK
+name: Build APK
 
 # Builds a debug APK in CI so an installable APK can be produced without
 # relying on a local machine's hardware/RAM. Uses a fixed debug keystore
@@ -75,7 +75,11 @@ jobs:
           mkdir -p ~/.android
           echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
 
-      - run: flutter build apk --debug --dart-define-from-file=env.json
+      # Release build, one file per phone type: roughly 15-25 MB each instead
+      # of the ~160 MB all-in-one debug build. Signed with the same fixed key
+      # as before (until a Play upload key is added), so it installs over
+      # earlier test builds.
+      - run: flutter build apk --release --split-per-abi --dart-define-from-file=env.json
 
       - name: Print debug keystore SHA-1 (informational only)
         run: |
@@ -96,7 +100,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk JourneyInBhutan-beta.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk JourneyInBhutan-beta.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk JourneyInBhutan-beta-older-phones.apk
+          ls -lh JourneyInBhutan-beta*.apk
           cat > beta-notes.md <<'NOTES'
           Test version of the Journey in Bhutan app for Android.
 
@@ -107,6 +113,8 @@ jobs:
 
           **Feedback:** in the app, go to Profile → Send feedback. Thank you!
 
+          If the app won't install on a very old phone, use **JourneyInBhutan-beta-older-phones.apk** instead.
+
           This is a test build, so you may see bugs. iPhone isn't supported yet.
           NOTES
           if gh release view beta >/dev/null 2>&1; then
@@ -114,12 +122,12 @@ jobs:
           else
             gh release create beta --title "Journey in Bhutan (test version)" --notes-file beta-notes.md --prerelease --target "$GITHUB_SHA"
           fi
-          gh release upload beta JourneyInBhutan-beta.apk --clobber
+          gh release upload beta JourneyInBhutan-beta.apk JourneyInBhutan-beta-older-phones.apk --clobber
 
       - uses: actions/upload-artifact@v4
         with:
-          name: debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk
 
       - uses: actions/upload-artifact@v4
         with:
