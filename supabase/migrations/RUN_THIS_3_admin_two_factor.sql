@@ -44,9 +44,12 @@ begin
       and (n.nspname = 'public' or (n.nspname = 'storage' and c.relname = 'objects'))
   loop
     execute format('drop policy if exists "jib require two-factor" on %I.%I', t.schema_name, t.table_name);
+    -- mfa_satisfied() is called directly, not in a sub-query: a sub-query here
+    -- makes Postgres report "infinite recursion" when another rule on the same
+    -- table looks that table up (see RUN_THIS_5_fix_profile_save.sql).
     execute format(
       'create policy "jib require two-factor" on %I.%I as restrictive for all to authenticated '
-      'using ((select public.mfa_satisfied())) with check ((select public.mfa_satisfied()))',
+      'using (public.mfa_satisfied()) with check (public.mfa_satisfied())',
       t.schema_name, t.table_name);
   end loop;
 end $$;
