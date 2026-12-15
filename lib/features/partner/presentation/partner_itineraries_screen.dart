@@ -7,6 +7,7 @@ import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../itineraries/data/itineraries_providers.dart';
 import '../../itineraries/domain/itinerary.dart';
+import '../../help/presentation/app_tour.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../data/partner_providers.dart';
 import '../domain/itinerary_application.dart';
@@ -28,7 +29,7 @@ class PartnerItinerariesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Itineraries'),
-        actions: const [NotificationBell()],
+        actions: [KeyedSubtree(key: AppTour.bellKey, child: const NotificationBell())],
       ),
       body: RefreshIndicator(
         onRefresh: () async {

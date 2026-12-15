@@ -13,7 +13,7 @@ import 'edit_profile_screen.dart';
 import 'privacy_account_screen.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
 import '../../feedback/presentation/send_feedback_screen.dart';
-import '../../help/presentation/icon_guide_screen.dart';
+import '../../help/presentation/app_tour.dart';
 
 /// The team's WhatsApp number, set by the admin on the website
 /// (platform_settings.whatsapp_number) — the same number the website's
@@ -204,11 +204,9 @@ class ProfileScreen extends ConsumerWidget {
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.help_outline_rounded,
-                  label: 'Icon guide',
-                  subtitle: 'What each icon in the app means',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => IconGuideScreen(partner: isPartner)),
-                  ),
+                  label: 'App tour',
+                  subtitle: 'See what each icon does',
+                  onTap: () => ref.read(appTourRequestProvider.notifier).state++,
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(

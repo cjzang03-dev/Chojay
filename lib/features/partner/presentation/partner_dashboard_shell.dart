@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../help/presentation/icon_guide_screen.dart';
+import '../../help/presentation/app_tour.dart';
 
 import '../../auth/data/auth_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
@@ -27,12 +27,34 @@ class PartnerDashboardShell extends ConsumerStatefulWidget {
 class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
   int _index = 0;
 
+  final _navKey = GlobalKey(debugLabel: 'partner-nav');
+
+  List<TourStep> _tourSteps(bool isOperator) {
+    final n = isOperator ? 5 : 4;
+    var i = 0;
+    TourStep tab(String title, String body) {
+      final slot = i++;
+      return TourStep(target: () => AppTour.navItemRect(_navKey, slot, n), title: title, body: body);
+    }
+    return [
+      tab('Itineraries', 'Trips you can be assigned to, and the status of your application.'),
+      if (isOperator) tab('My Packages', 'Create your own packages and send them to our team for review.'),
+      tab('Bookings', 'Booking requests from travellers and your confirmed trips.'),
+      tab('Chat', 'Message travellers. A red number means unread messages.'),
+      tab('Profile', 'Your details, help, contact us and sign out.'),
+      TourStep(target: () => AppTour.rectOf(AppTour.bellKey), title: 'Notifications',
+          body: 'New bookings, messages and updates from our team.'),
+    ];
+  }
+
   @override
   void initState() {
     super.initState();
-    // First time someone reaches the main screens: explain the icons.
+    // First time someone reaches the main screens: walk them through the icons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) IconGuideScreen.showOnce(context, partner: true);
+      if (!mounted) return;
+      final isOperator = ref.read(currentProfileProvider).valueOrNull?.userType == 'operator';
+      AppTour.showOnce(context, _tourSteps(isOperator));
     });
   }
 
@@ -78,10 +100,18 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
     ];
 
     final index = _index >= tabs.length ? 0 : _index;
+    // Profile → App tour: go back to the first tab and replay the tour.
+    ref.listen(appTourRequestProvider, (_, __) {
+      setState(() => _index = 0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppTour.show(context, _tourSteps(isOperator));
+      });
+    });
 
     return Scaffold(
       body: IndexedStack(index: index, children: tabs),
       bottomNavigationBar: NavigationBar(
+        key: _navKey,
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: destinations,

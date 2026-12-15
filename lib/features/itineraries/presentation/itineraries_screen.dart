@@ -8,6 +8,7 @@ import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../events/presentation/festivals_row.dart';
+import '../../help/presentation/app_tour.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../operators/data/operators_providers.dart';
 import '../../operators/presentation/operator_card.dart';
@@ -178,7 +179,7 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                               ],
                             ),
                           ),
-                          const NotificationBell(),
+                          KeyedSubtree(key: AppTour.bellKey, child: const NotificationBell()),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -207,7 +208,9 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: AppSearchField(
+                            child: KeyedSubtree(
+                              key: AppTour.searchKey,
+                              child: AppSearchField(
                               key: ValueKey(_mode),
                               hintText: _mode == _ExploreMode.itineraries
                                   ? 'Search places, journeys, experiences…'
@@ -215,12 +218,16 @@ class _ItinerariesScreenState extends ConsumerState<ItinerariesScreen> {
                               onChanged: (value) =>
                                   setState(() => _query = value),
                             ),
+                            ),
                           ),
                           if (_mode == _ExploreMode.itineraries) ...[
                             const SizedBox(width: AppSpacing.sm),
-                            _FilterButton(
-                              active: _durationFilter != _DurationFilter.any,
-                              onTap: _openDurationFilter,
+                            KeyedSubtree(
+                              key: AppTour.filterKey,
+                              child: _FilterButton(
+                                active: _durationFilter != _DurationFilter.any,
+                                onTap: _openDurationFilter,
+                              ),
                             ),
                           ],
                         ],

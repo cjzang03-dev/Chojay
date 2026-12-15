@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../help/presentation/icon_guide_screen.dart';
+import '../../help/presentation/app_tour.dart';
 
 import '../../bookings/presentation/bookings_screen.dart';
 import '../../chat/data/chat_providers.dart';
@@ -32,12 +32,33 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
 
+  final _navKey = GlobalKey(debugLabel: 'traveller-nav');
+
+  List<TourStep> get _tourSteps => [
+        TourStep(target: () => AppTour.navItemRect(_navKey, 0, 5), title: 'Explore',
+            body: 'Browse trips, operators and festivals in Bhutan.'),
+        TourStep(target: () => AppTour.navItemRect(_navKey, 1, 5), title: 'Saved',
+            body: 'Tap the heart on any trip or operator to keep it here.'),
+        TourStep(target: () => AppTour.navItemRect(_navKey, 2, 5), title: 'My trips',
+            body: 'Your booking requests, confirmed trips and past trips.'),
+        TourStep(target: () => AppTour.navItemRect(_navKey, 3, 5), title: 'Chat',
+            body: 'Message operators and guides. A red number means unread messages.'),
+        TourStep(target: () => AppTour.navItemRect(_navKey, 4, 5), title: 'Profile',
+            body: 'Your details, help, contact us and sign out.'),
+        TourStep(target: () => AppTour.rectOf(AppTour.bellKey), title: 'Notifications',
+            body: 'Updates about your bookings and messages.'),
+        TourStep(target: () => AppTour.rectOf(AppTour.searchKey), title: 'Search',
+            body: 'Find a trip by place or name.'),
+        TourStep(target: () => AppTour.rectOf(AppTour.filterKey), title: 'Filter',
+            body: 'Show only trips of the length you want.'),
+      ];
+
   @override
   void initState() {
     super.initState();
-    // First time someone reaches the main screens: explain the icons.
+    // First time someone reaches the main screens: walk them through the icons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) IconGuideScreen.showOnce(context, partner: false);
+      if (mounted) AppTour.showOnce(context, _tourSteps);
     });
   }
   static const _tabs = [
@@ -52,9 +73,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final unread = ref.watch(unreadMessageCountProvider);
     final index = ref.watch(homeTabProvider);
+    // Profile → App tour: go back to Explore and replay the tour.
+    ref.listen(appTourRequestProvider, (_, __) {
+      ref.read(homeTabProvider.notifier).state = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppTour.show(context, _tourSteps);
+      });
+    });
     return Scaffold(
       body: IndexedStack(index: index, children: _tabs),
       bottomNavigationBar: NavigationBar(
+        key: _navKey,
         selectedIndex: index,
         onDestinationSelected: (i) {
           // These lists stay loaded in the background (the Chat badge keeps
