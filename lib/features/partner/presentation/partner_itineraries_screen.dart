@@ -180,7 +180,7 @@ class _StatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, label, icon) = switch (status) {
-      'approved' => (AppColors.himalayanGreen, 'Approved — visible to tourists', Icons.check_circle_outline),
+      'approved' => (AppColors.himalayanGreen, 'Approved — visible to travellers', Icons.check_circle_outline),
       'rejected' => (AppColors.errorRed, 'Application not approved', Icons.cancel_outlined),
       _ => (AppColors.goldText, 'Application pending admin review', Icons.hourglass_top_rounded),
     };

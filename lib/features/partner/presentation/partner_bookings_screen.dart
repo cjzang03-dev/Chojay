@@ -10,10 +10,10 @@ import '../data/partner_providers.dart';
 import '../domain/incoming_booking.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
 
-/// Booking requests tourists have sent this operator/guide. Read-only for
-/// now — confirming/declining needs an UPDATE policy on itinerary_bookings
-/// that isn't in the migration yet (deferred, see README); coordinating on
-/// the actual request happens in chat, which this screen links straight to.
+/// Booking requests travellers have sent this operator/guide: itinerary
+/// bookings and bookings made straight from the operator's profile page.
+/// Operators confirm or decline here (the traveller is notified), and can
+/// message the traveller.
 class PartnerBookingsScreen extends ConsumerWidget {
   const PartnerBookingsScreen({super.key});
 
@@ -47,8 +47,7 @@ class PartnerBookingsScreen extends ConsumerWidget {
                     child: ComingSoon(
                       icon: Icons.calendar_month_outlined,
                       title: 'No booking requests yet',
-                      message: 'Requests from tourists who choose you for an '
-                          'itinerary will show up here.',
+                      message: 'Requests from travellers who book you will show up here.',
                     ),
                   ),
                 ],
@@ -78,6 +77,41 @@ class _IncomingBookingTile extends ConsumerStatefulWidget {
 
 class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
   bool _openingChat = false;
+  bool _responding = false;
+  late IncomingBooking _booking = widget.booking;
+
+  Future<void> _respond(bool confirm) async {
+    if (!confirm) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Decline this booking?'),
+          content: const Text('The traveller will be told it was declined.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Decline')),
+          ],
+        ),
+      );
+      if (sure != true) return;
+    }
+    setState(() => _responding = true);
+    try {
+      await ref.read(partnerRepositoryProvider).respondToBooking(_booking, confirm: confirm);
+      if (!mounted) return;
+      setState(() => _booking = _booking.copyWithStatus(confirm ? 'confirmed' : 'declined'));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(confirm ? 'Booking confirmed. The traveller has been told.' : 'Booking declined.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Couldn\'t update the booking. ${friendlyError(e)}')),
+      );
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
 
   Future<void> _openChat() async {
     setState(() => _openingChat = true);
@@ -91,7 +125,7 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
           builder: (_) => ChatThreadScreen(
             conversationId: conversationId,
             otherUserId: widget.booking.touristId,
-            otherDisplayName: widget.booking.touristName ?? 'Tourist',
+            otherDisplayName: widget.booking.touristName ?? 'Traveller',
           ),
         ),
       );
@@ -107,7 +141,7 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
 
   @override
   Widget build(BuildContext context) {
-    final booking = widget.booking;
+    final booking = _booking;
     final date = booking.travelStartDate;
     final dateLabel =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -118,10 +152,20 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(booking.itineraryTitle ?? 'Itinerary',
-                style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    booking.isDirect ? 'Booking with you' : (booking.itineraryTitle ?? 'Itinerary'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                _StatusChip(status: booking.status),
+              ],
+            ),
             const SizedBox(height: 4),
-            Text('from ${booking.touristName ?? 'a tourist'}',
+            Text('from ${booking.touristName ?? 'a traveller'}',
                 style: TextStyle(color: AppColors.stoneGrey)),
             const SizedBox(height: 8),
             Row(
@@ -140,17 +184,55 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
               Text(booking.notes!, style: const TextStyle(fontStyle: FontStyle.italic)),
             ],
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _openingChat ? null : _openChat,
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('Message'),
-              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: _openingChat ? null : _openChat,
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  label: const Text('Message'),
+                ),
+                if (booking.isAwaitingReply) ...[
+                  OutlinedButton(
+                    onPressed: _responding ? null : () => _respond(false),
+                    child: const Text('Decline'),
+                  ),
+                  FilledButton(
+                    onPressed: _responding ? null : () => _respond(true),
+                    child: const Text('Confirm'),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (status) {
+      'confirmed' => ('Confirmed', AppColors.success),
+      'declined' => ('Declined', AppColors.errorRed),
+      'cancelled' => ('Cancelled', AppColors.stoneGrey),
+      'completed' => ('Completed', AppColors.success),
+      _ => ('Waiting for you', AppColors.goldText),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
 }

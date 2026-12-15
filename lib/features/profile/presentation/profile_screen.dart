@@ -147,7 +147,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          const ExchangeRateCard(),
+          if (!isPartner) const ExchangeRateCard(),
           const SizedBox(height: AppSpacing.lg),
           const Text(
             'ACCOUNT & PREFERENCES',

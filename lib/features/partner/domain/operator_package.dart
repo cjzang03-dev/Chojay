@@ -156,7 +156,7 @@ class OperatorPackage {
     if (intl == null) return null;
     var text = '$intl per person';
     final indian = _formatRange(priceMinIndian, priceMaxIndian, 'Nu. ');
-    if (indian != null) text += ' ($indian for Indian/Regional tourists)';
+    if (indian != null) text += ' ($indian for Indian/Regional travellers)';
     final supplementDigits = singleSupplement.replaceAll(RegExp(r'[^\d]'), '');
     if (supplementDigits.isNotEmpty) {
       text += ' + \$${_thousands(int.parse(supplementDigits))} single supplement';
@@ -220,7 +220,7 @@ class OperatorPackage {
         RegExp(r'\$\s*([\d,]+)(?:–([\d,]+))?\s*per person').firstMatch(stored) ??
             RegExp(r'Nu\.\s*([\d,]+)(?:–([\d,]+))?\s*per person').firstMatch(stored);
     final indianMatch = RegExp(
-      r'\(Nu\.\s*([\d,]+)(?:–([\d,]+))?\s*for Indian/Regional tourists\)',
+      r'\(Nu\.\s*([\d,]+)(?:–([\d,]+))?\s*for Indian/Regional (?:travellers|tourists)\)',
     ).firstMatch(stored);
     final supplementMatch =
         RegExp(r'(?:\$|Nu\.)\s*([\d,]+)\s*single supplement').firstMatch(stored);

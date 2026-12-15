@@ -41,6 +41,20 @@ class ChatRepository {
       profilesById = {
         for (final p in (profiles as List)) (p as Map)['id'] as String: p,
       };
+      // Travellers aren't in the public lookup; people you're already talking
+      // to are, through the contact lookup (RUN_THIS_8).
+      final missing = otherIds.where((id) => profilesById[id]?['full_name'] == null).toList();
+      if (missing.isNotEmpty) {
+        try {
+          final contacts = await supabase
+              .rpc('get_contact_profiles', params: {'profile_ids': missing}) as List;
+          for (final p in contacts) {
+            profilesById[(p as Map)['id'] as String] = p;
+          }
+        } catch (_) {
+          // Script not run yet: keep the public results.
+        }
+      }
     }
 
     final unreadRows = await supabase
@@ -140,7 +154,7 @@ class ChatRepository {
     final senderName = senderProfile?['full_name'] as String? ?? 'Someone';
     await supabase.from('notifications').insert({
       'user_id': receiverId,
-      'title': 'New message from $senderName \u{1F4AC}',
+      'title': 'New message from $senderName',
       'message': content.length > 60 ? '${content.substring(0, 60)}...' : content,
       'type': 'message',
       'related_id': conversationId,
