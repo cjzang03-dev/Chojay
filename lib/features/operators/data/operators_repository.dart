@@ -59,7 +59,8 @@ class OperatorsRepository {
     );
     return OperatorDetail(
       summary: summary,
-      bio: listing?['bio'] as String?,
+      // agency_listings keeps the operator's text in `description` (there is no bio column).
+      bio: (listing?['description'] ?? listing?['bio']) as String?,
       website: listing?['website'] as String?,
       packages: trips.where((t) => !t.isCurated && t.createdBy == operatorId).toList(),
       itineraries: trips.where((t) => t.isCurated).toList(),
