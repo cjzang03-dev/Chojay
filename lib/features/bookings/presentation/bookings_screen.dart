@@ -259,7 +259,7 @@ class _TripCardState extends ConsumerState<_TripCard> {
                   Text('with ${booking.operatorName}', style: const TextStyle(color: AppColors.stoneGrey)),
                 const SizedBox(height: 2),
                 Text(
-                  '${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveler${booking.travelerCount == 1 ? '' : 's'}',
+                  '${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveller${booking.travelerCount == 1 ? '' : 's'}',
                   style: const TextStyle(color: AppColors.stoneGrey),
                 ),
                 if (existingFeedback != null && existingFeedback.isNotEmpty) ...[

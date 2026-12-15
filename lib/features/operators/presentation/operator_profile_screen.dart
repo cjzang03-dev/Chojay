@@ -64,7 +64,7 @@ class OperatorProfileScreen extends ConsumerWidget {
                 const _SectionTitle('Our itineraries they run'),
                 for (final trip in detail.itineraries) _TripRow(itinerary: trip),
               ],
-              const _SectionTitle('What travelers say'),
+              const _SectionTitle('What travellers say'),
               _FeedbackList(feedback: detail.feedback),
             ],
           ),
@@ -129,14 +129,22 @@ class _HeaderState extends ConsumerState<_Header> {
                 children: [
                   Text(summary.name, style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 2),
-                  Text(
-                    '✓ Verified operator${location != null && location.isNotEmpty ? ' · $location' : ''}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.success, fontWeight: FontWeight.w600),
+                  Row(
+                    children: [
+                      const Icon(Icons.verified_outlined, size: 15, color: AppColors.success),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Verified operator${location != null && location.isNotEmpty ? ' · $location' : ''}',
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.success, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
                   Text(
                     summary.feedbackCount == 0
-                        ? 'No traveler reviews yet'
-                        : '${summary.feedbackCount} traveler review${summary.feedbackCount == 1 ? '' : 's'}',
+                        ? 'No traveller reviews yet'
+                        : '${summary.feedbackCount} traveller review${summary.feedbackCount == 1 ? '' : 's'}',
                     style: const TextStyle(fontSize: 12.5, color: AppColors.stoneGrey),
                   ),
                 ],
@@ -327,7 +335,7 @@ class _FeedbackListState extends State<_FeedbackList> {
   @override
   Widget build(BuildContext context) {
     if (widget.feedback.isEmpty) {
-      return const _Muted('No feedback yet. Travelers can leave feedback after their trip.');
+      return const _Muted('No feedback yet. Travellers can leave feedback after their trip.');
     }
     final shown = _showAll ? widget.feedback : widget.feedback.take(3).toList();
     return Column(
@@ -357,7 +365,7 @@ class _FeedbackListState extends State<_FeedbackList> {
                 const SizedBox(height: 8),
                 Text(
                   [
-                    item.travellerFirstName ?? 'Traveler',
+                    item.travellerFirstName ?? 'Traveller',
                     if (item.itineraryTitle != null) item.itineraryTitle!,
                     formatMonthYear(item.createdAt),
                   ].join(' · '),

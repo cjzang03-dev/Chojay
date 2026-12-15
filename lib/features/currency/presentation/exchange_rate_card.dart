@@ -28,7 +28,7 @@ class ExchangeRateCard extends ConsumerWidget {
             ),
             for (final c in supportedCurrencies)
               ListTile(
-                leading: Text(c.flag, style: const TextStyle(fontSize: 22)),
+                leading: const Icon(Icons.payments_outlined, color: AppColors.stoneGrey),
                 title: Text(c.name),
                 trailing: Text(c.code,
                     style: TextStyle(
@@ -60,7 +60,7 @@ class ExchangeRateCard extends ConsumerWidget {
               children: [
                 Expanded(child: Text('Exchange rate', style: Theme.of(context).textTheme.titleLarge)),
                 ActionChip(
-                  avatar: Text(currency.flag),
+                  avatar: const Icon(Icons.currency_exchange_rounded, size: 18),
                   label: Text(currency.code),
                   tooltip: 'Change currency',
                   onPressed: () => _pickCurrency(context, ref, code),

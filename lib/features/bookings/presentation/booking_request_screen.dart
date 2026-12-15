@@ -166,7 +166,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             label: Text(dateLabel),
           ),
           const SizedBox(height: 24),
-          Text('Number of travelers', style: _sectionLabel),
+          Text('Number of travellers', style: _sectionLabel),
           const SizedBox(height: 8),
           Row(
             children: [

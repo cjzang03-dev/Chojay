@@ -92,7 +92,7 @@ class BeforeYouGoScreen extends StatelessWidget {
             icon: Icons.flight_land_outlined,
             title: 'Getting there',
             body: [
-              'Most travelers fly into Paro, Bhutan\'s only international '
+              'Most travellers fly into Paro, Bhutan\'s only international '
                   'airport, on Drukair or Bhutan Airlines via Delhi, Kathmandu, '
                   'Bangkok, Kolkata, Dhaka or Singapore. Overland entry from India '
                   'is usually through Phuentsholing.',

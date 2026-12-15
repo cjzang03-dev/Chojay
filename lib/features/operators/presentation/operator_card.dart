@@ -102,14 +102,20 @@ class OperatorCard extends ConsumerWidget {
                           style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          '✓ Verified operator',
-                          style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.w600),
+                        const Row(
+                          children: [
+                            Icon(Icons.verified_outlined, size: 14, color: AppColors.success),
+                            SizedBox(width: 4),
+                            Text(
+                              'Verified operator',
+                              style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
                         Text(
                           summary.feedbackCount == 0
-                              ? 'No traveler reviews yet'
-                              : '${summary.feedbackCount} traveler review${summary.feedbackCount == 1 ? '' : 's'}',
+                              ? 'No traveller reviews yet'
+                              : '${summary.feedbackCount} traveller review${summary.feedbackCount == 1 ? '' : 's'}',
                           style: const TextStyle(fontSize: 12, color: AppColors.stoneGrey),
                         ),
                       ],

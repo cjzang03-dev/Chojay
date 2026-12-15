@@ -34,9 +34,9 @@ class BookingsRepository {
     try {
       await supabase.from('notifications').insert({
         'user_id': operatorId,
-        'title': 'New booking request 📅',
+        'title': 'New booking request',
         'message': '${itineraryTitle ?? 'A trip'} · $date · '
-            '$travelerCount traveler${travelerCount == 1 ? '' : 's'}',
+            '$travelerCount traveller${travelerCount == 1 ? '' : 's'}',
         'type': 'booking',
       });
     } catch (_) {}
@@ -107,7 +107,7 @@ class BookingsRepository {
     try {
       await supabase.from('notifications').insert({
         'user_id': operatorId,
-        'title': 'New feedback from a traveler',
+        'title': 'New feedback from a traveller',
         'message':
             '"${comment.length > 80 ? '${comment.substring(0, 80)}...' : comment}"'
             '${itineraryTitle != null ? ' — $itineraryTitle' : ''}',
@@ -135,7 +135,7 @@ class BookingsRepository {
       await supabase.from('notifications').insert({
         'user_id': booking.operatorId,
         'title': 'Booking request cancelled',
-        'message': 'A traveler cancelled their request'
+        'message': 'A traveller cancelled their request'
             '${booking.itineraryTitle != null ? ' for "${booking.itineraryTitle}"' : ''}.',
         'type': 'info',
       });

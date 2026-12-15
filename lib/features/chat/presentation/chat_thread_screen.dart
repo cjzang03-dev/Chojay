@@ -175,7 +175,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     }
     if (_messages.isEmpty) {
       return Center(
-        child: Text('Say hello 👋', style: TextStyle(color: AppColors.stoneGrey)),
+        child: Text('Say hello', style: TextStyle(color: AppColors.stoneGrey)),
       );
     }
     return ListView.builder(

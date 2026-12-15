@@ -13,6 +13,7 @@ import 'edit_profile_screen.dart';
 import 'privacy_account_screen.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
 import '../../feedback/presentation/send_feedback_screen.dart';
+import '../../help/presentation/icon_guide_screen.dart';
 
 /// The team's WhatsApp number, set by the admin on the website
 /// (platform_settings.whatsapp_number) — the same number the website's
@@ -58,7 +59,7 @@ class ProfileScreen extends ConsumerWidget {
         ? profile!.fullName!
         : user?.userMetadata?['full_name'] as String? ??
             user?.userMetadata?['name'] as String? ??
-            'Traveler';
+            'Traveller';
     final avatarUrl = profile?.photoUrl?.isNotEmpty == true
         ? profile!.photoUrl
         : user?.userMetadata?['avatar_url'] as String?;
@@ -108,7 +109,7 @@ class ProfileScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        profile?.roleLabel ?? 'Traveler',
+                        profile?.roleLabel ?? 'Traveller',
                         style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
@@ -164,7 +165,7 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.person_outline_rounded,
                   label: 'Personal information',
-                  subtitle: isPartner ? 'Your account details' : 'Your traveler details',
+                  subtitle: isPartner ? 'Your account details' : 'Your traveller details',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => EditProfileScreen(profile: profile),
@@ -198,6 +199,15 @@ class ProfileScreen extends ConsumerWidget {
                   subtitle: 'Requests, payment & refunds',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const HowBookingWorksScreen()),
+                  ),
+                ),
+                const Divider(height: 1, indent: 56),
+                _MenuRow(
+                  icon: Icons.help_outline_rounded,
+                  label: 'Icon guide',
+                  subtitle: 'What each icon in the app means',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => IconGuideScreen(partner: isPartner)),
                   ),
                 ),
                 const Divider(height: 1, indent: 56),

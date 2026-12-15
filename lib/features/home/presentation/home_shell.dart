@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../help/presentation/icon_guide_screen.dart';
+
 import '../../bookings/presentation/bookings_screen.dart';
 import '../../chat/data/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
@@ -29,6 +31,15 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
+
+  @override
+  void initState() {
+    super.initState();
+    // First time someone reaches the main screens: explain the icons.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) IconGuideScreen.showOnce(context, partner: false);
+    });
+  }
   static const _tabs = [
     ItinerariesScreen(),
     FavoritesScreen(),

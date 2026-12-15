@@ -351,7 +351,7 @@ class _PackageEditorScreenState extends ConsumerState<PackageEditorScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              const _FieldLabel('SOLO TRAVELER SUPPLEMENT (\$, OPTIONAL)'),
+              const _FieldLabel('SOLO TRAVELLER SUPPLEMENT (\$, OPTIONAL)'),
               TextField(
                 controller: _singleSupplementController,
                 keyboardType: TextInputType.number,

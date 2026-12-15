@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../help/presentation/icon_guide_screen.dart';
+
 import '../../auth/data/auth_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -24,6 +26,15 @@ class PartnerDashboardShell extends ConsumerStatefulWidget {
 
 class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // First time someone reaches the main screens: explain the icons.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) IconGuideScreen.showOnce(context, partner: true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

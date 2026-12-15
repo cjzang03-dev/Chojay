@@ -36,7 +36,7 @@ class Profile {
       'operator' => 'Tour operator',
       'guide' => 'Guide',
       'local_business' || 'local' => 'Local business',
-      _ => 'Traveler',
+      _ => 'Traveller',
     };
   }
 
