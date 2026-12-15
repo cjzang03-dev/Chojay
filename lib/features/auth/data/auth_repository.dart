@@ -109,18 +109,22 @@ class AuthRepository {
     // admin approval. Every profile also gets verification_status:
     // 'pending' there, so we set the same here rather than leaving it null
     // — website logic (and the admin verification queue) checks this field.
+    // Someone who registered on the website as a guide or operator has that
+    // choice saved on their login (user_type in the sign-up metadata). Use it
+    // when the app has no choice of its own, so they aren't made a tourist.
+    final metaType = user.userMetadata?['user_type'];
+    final userType = intent != SignupIntent.tourist
+        ? intent.name
+        : (metaType == 'guide' || metaType == 'operator' ? metaType as String : 'tourist');
+
     await supabase.from('profiles').insert({
       'id': user.id,
       'email': user.email,
       'full_name': user.userMetadata?['full_name'] ??
           user.userMetadata?['name'] ??
           '',
-      'user_type': switch (intent) {
-        SignupIntent.tourist => 'tourist',
-        SignupIntent.guide => 'guide',
-        SignupIntent.operator => 'operator',
-      },
-      'status': intent == SignupIntent.tourist ? 'active' : 'pending',
+      'user_type': userType,
+      'status': userType == 'tourist' ? 'active' : 'pending',
       'verification_status': 'pending',
     });
   }
@@ -143,6 +147,13 @@ class AuthRepository {
       'country': country,
       'bio': bio,
     }).eq('id', user.id);
+  }
+
+  /// For accounts created on the website with an email and password. New
+  /// email accounts are made on the website (it verifies the address with a
+  /// code); the app signs them in.
+  Future<void> signInWithEmail(String email, String password) async {
+    await supabase.auth.signInWithPassword(email: email.trim(), password: password);
   }
 
   Future<void> signOut() async {

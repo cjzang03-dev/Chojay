@@ -6,12 +6,15 @@ import 'package:url_launcher/url_launcher.dart';
 class SiteLinks {
   const SiteLinks._();
 
-  static const base = 'https://journeyinbhutan.com';
+  static const base = 'https://www.journeyinbhutan.com';
   static const terms = '$base/terms';
   static const privacy = '$base/privacy-policy';
   static const refund = '$base/refund-policy';
   static const deleteAccount = '$base/delete-account';
   static const admin = '$base/admin';
+  /// Website sign-in page; its "Forgot your password?" link sends a reset email.
+  static const signIn = '$base/login?mode=signin';
+  static const register = '$base/login';
 
   static const supportEmail = 'journeyinbhutan2026@gmail.com';
 }

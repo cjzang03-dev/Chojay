@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/links.dart';
 import '../../../core/theme/app_theme.dart';
@@ -24,6 +25,45 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _isSigningIn = false;
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _showPassword = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  /// Accounts made on the website with an email and password sign in here.
+  Future<void> _signInWithEmail() async {
+    final email = _email.text.trim();
+    if (!email.contains('@') || _password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email and password.')),
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _isSigningIn = true);
+    try {
+      await ref.read(authRepositoryProvider).signInWithEmail(email, _password.text);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      final wrong = e.message.toLowerCase().contains('invalid login');
+      await showErrorDialog(
+        context,
+        title: 'Sign-in failed',
+        error: wrong ? 'That email and password don\'t match an account. If you signed up with Google, use Continue with Google.' : e.message,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await showErrorDialog(context, title: 'Sign-in failed', error: e);
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
+  }
 
   Future<void> _continueWithGoogle() async {
     setState(() => _isSigningIn = true);
@@ -47,18 +87,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       body: Column(
         children: [
           Expanded(
-            flex: 6,
+            flex: 4,
             child: _HeroPanel(photoUrl: heroPhoto),
           ),
           Expanded(
-            flex: 5,
+            flex: 6,
             child: SafeArea(
               top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
                 child: Column(
                   children: [
-                    const Spacer(),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -77,7 +116,62 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             _isSigningIn ? 'Signing in…' : 'Continue with Google'),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    const Row(children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10),
+                        child: Text('or sign in with email',
+                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
+                      ),
+                      Expanded(child: Divider()),
+                    ]),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Email'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _password,
+                      obscureText: !_showPassword,
+                      autofillHints: const [AutofillHints.password],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _isSigningIn ? null : _signInWithEmail(),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? 'Hide password' : 'Show password',
+                          icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _isSigningIn ? null : _signInWithEmail,
+                        child: const Text('Sign in with email'),
+                      ),
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () => openExternal(context, SiteLinks.signIn),
+                          child: const Text('Forgot password?'),
+                        ),
+                        TextButton(
+                          onPressed: () => openExternal(context, SiteLinks.register),
+                          child: const Text('New? Create an account'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -100,7 +194,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 8),
                     TextButton(
                       onPressed: _isSigningIn
                           ? null

@@ -49,6 +49,8 @@ class ProfileScreen extends ConsumerWidget {
     ref.watch(authStateProvider);
     final profile = ref.watch(currentProfileProvider).valueOrNull;
     final whatsApp = ref.watch(supportWhatsAppProvider).valueOrNull;
+    // Operators and guides use this tab too; don't talk to them as travellers.
+    final isPartner = profile?.isPartner ?? false;
 
     // profiles.full_name/photo_url (editable in-app) win once set; Google's
     // own metadata is just the fallback for a brand-new profile.
@@ -66,9 +68,9 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          const Text(
-            'A journey that\'s uniquely yours',
-            style: TextStyle(color: AppColors.stoneGrey),
+          Text(
+            isPartner ? 'Your Journey in Bhutan account' : 'A journey that\'s uniquely yours',
+            style: const TextStyle(color: AppColors.stoneGrey),
           ),
           const SizedBox(height: AppSpacing.sm),
           Container(
@@ -162,7 +164,7 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.person_outline_rounded,
                   label: 'Personal information',
-                  subtitle: 'Your traveler details',
+                  subtitle: isPartner ? 'Your account details' : 'Your traveler details',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => EditProfileScreen(profile: profile),
@@ -178,15 +180,17 @@ class ProfileScreen extends ConsumerWidget {
                         builder: (_) => const NotificationsScreen()),
                   ),
                 ),
-                const Divider(height: 1, indent: 56),
-                _MenuRow(
-                  icon: Icons.assignment_outlined,
-                  label: 'Before you go',
-                  subtitle: 'Visa, fees, seasons & money',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
+                if (!isPartner) ...[
+                  const Divider(height: 1, indent: 56),
+                  _MenuRow(
+                    icon: Icons.assignment_outlined,
+                    label: 'Before you go',
+                    subtitle: 'Visa, fees, seasons & money',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
+                    ),
                   ),
-                ),
+                ],
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.handshake_outlined,
