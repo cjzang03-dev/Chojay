@@ -80,7 +80,14 @@ class ExchangeRateRepository {
             updatedAt: DateTime.fromMillisecondsSinceEpoch(cachedAt),
           )
         : null;
-    if (cached != null && DateTime.now().difference(cached.updatedAt) < _maxAge) return cached;
+    // Reuse a rate for a while after fetching it. (The provider's own update
+    // time can be up to a day old, so it can't be used to judge freshness.)
+    final fetchedAt = prefs.getInt('exchange_rate_${code}_fetched');
+    if (cached != null &&
+        fetchedAt != null &&
+        DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(fetchedAt)) < _maxAge) {
+      return cached;
+    }
 
     try {
       final response = await http
@@ -97,6 +104,7 @@ class ExchangeRateRepository {
           : DateTime.now();
       await prefs.setDouble('exchange_rate_$code', rate);
       await prefs.setInt('exchange_rate_${code}_at', updatedAt.millisecondsSinceEpoch);
+      await prefs.setInt('exchange_rate_${code}_fetched', DateTime.now().millisecondsSinceEpoch);
       return ExchangeRate(currency: code, ngultrumPerUnit: rate, updatedAt: updatedAt);
     } catch (_) {
       if (cached != null) return cached;

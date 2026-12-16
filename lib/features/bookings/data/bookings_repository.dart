@@ -61,7 +61,29 @@ class BookingsRepository {
         )
         .eq('tourist_id', touristId)
         .order('created_at', ascending: false);
-    return rows.map(BookingRequest.fromJson).toList();
+
+    // Bookings made straight with an operator on the website.
+    final directRows = await supabase
+        .from('bookings')
+        .select('id, agency_id, start_date, num_persons, status, message, created_at')
+        .eq('tourist_id', touristId)
+        .order('created_at', ascending: false);
+    final operatorIds = directRows
+        .map((r) => r['agency_id'] as String?)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    var namesById = <String, String?>{};
+    if (operatorIds.isNotEmpty) {
+      final profiles = await supabase
+          .rpc('get_public_profiles_by_ids', params: {'profile_ids': operatorIds}) as List;
+      namesById = {for (final p in profiles) (p as Map)['id'] as String: p['full_name'] as String?};
+    }
+
+    return [
+      ...rows.map(BookingRequest.fromJson),
+      ...directRows.map((r) => BookingRequest.fromDirectJson(r, operatorName: namesById[r['agency_id']])),
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   /// The signed-in tourist's own reviews of their itinerary bookings,
@@ -122,11 +144,11 @@ class BookingsRepository {
     final touristId = supabase.auth.currentUser?.id;
     if (touristId == null) throw StateError('Must be signed in.');
     final updated = await supabase
-        .from('itinerary_bookings')
+        .from(booking.isDirect ? 'bookings' : 'itinerary_bookings')
         .update({'status': 'cancelled'})
         .eq('id', booking.id)
         .eq('tourist_id', touristId)
-        .eq('status', 'requested')
+        .eq('status', booking.isDirect ? 'pending' : 'requested')
         .select('id');
     if (updated.isEmpty) {
       throw StateError('This request can no longer be cancelled — the operator may have just replied.');
@@ -135,7 +157,7 @@ class BookingsRepository {
       await supabase.from('notifications').insert({
         'user_id': booking.operatorId,
         'title': 'Booking request cancelled',
-        'message': 'A traveller cancelled their request'
+        'message': 'A traveller cancelled their booking request'
             '${booking.itineraryTitle != null ? ' for "${booking.itineraryTitle}"' : ''}.',
         'type': 'info',
       });

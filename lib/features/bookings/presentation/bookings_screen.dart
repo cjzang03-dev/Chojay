@@ -11,12 +11,15 @@ import '../../itineraries/presentation/itinerary_detail_screen.dart';
 import '../data/bookings_providers.dart';
 import '../domain/booking_request.dart';
 import '../domain/booking_review.dart';
+
 import 'package:chojay/core/utils/friendly_error.dart';
 
 /// A trip is "past" once it has started, or once it can no longer happen
 /// (declined or cancelled).
 bool _isPast(BookingRequest b) =>
-    b.status == 'declined' || b.status == 'cancelled' || daysFromToday(b.travelStartDate) < 0;
+    b.status == 'declined' ||
+    b.status == 'cancelled' ||
+    daysFromToday(b.travelStartDate) < 0;
 
 class BookingsScreen extends ConsumerWidget {
   const BookingsScreen({super.key});
@@ -36,7 +39,12 @@ class BookingsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My trips'),
-          bottom: const TabBar(tabs: [Tab(text: 'Upcoming'), Tab(text: 'Past')]),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Upcoming'),
+              Tab(text: 'Past'),
+            ],
+          ),
         ),
         body: bookingsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -58,7 +66,8 @@ class BookingsScreen extends ConsumerWidget {
                   empty: const ComingSoon(
                     icon: Icons.calendar_month_outlined,
                     title: 'Your next chapter starts here',
-                    message: 'Find a journey that feels like you and send a '
+                    message:
+                        'Find a journey that feels like you and send a '
                         'booking request to see it here.',
                   ),
                 ),
@@ -69,7 +78,8 @@ class BookingsScreen extends ConsumerWidget {
                   empty: const ComingSoon(
                     icon: Icons.history_rounded,
                     title: 'No past trips yet',
-                    message: 'Trips you\'ve taken will appear here, so you can '
+                    message:
+                        'Trips you\'ve taken will appear here, so you can '
                         'share feedback with your operator.',
                   ),
                 ),
@@ -105,8 +115,10 @@ class _TripList extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               itemCount: bookings.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, i) =>
-                  _TripCard(booking: bookings[i], review: reviews[bookings[i].id]),
+              itemBuilder: (context, i) => _TripCard(
+                booking: bookings[i],
+                review: reviews[bookings[i].id],
+              ),
             ),
     );
   }
@@ -142,30 +154,39 @@ class _TripCardState extends ConsumerState<_TripCard> {
   }
 
   Future<void> _openChat() => _run(() async {
-        final booking = widget.booking;
-        final conversationId =
-            await ref.read(chatRepositoryProvider).startOrGetConversation(booking.operatorId);
-        if (!mounted) return;
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(
-              conversationId: conversationId,
-              otherUserId: booking.operatorId,
-              otherDisplayName: booking.operatorName ?? 'Operator',
-            ),
-          ),
-        );
-      }, 'Couldn\'t open chat');
+    final booking = widget.booking;
+    final conversationId = await ref
+        .read(chatRepositoryProvider)
+        .startOrGetConversation(booking.operatorId);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatThreadScreen(
+          conversationId: conversationId,
+          otherUserId: booking.operatorId,
+          otherDisplayName: booking.operatorName ?? 'Operator',
+        ),
+      ),
+    );
+  }, 'Couldn\'t open chat');
 
   Future<void> _cancel() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cancel this request?'),
-        content: const Text('The operator will be told you no longer need this trip. Nothing has been paid.'),
+        content: const Text(
+          'The operator will be told you no longer need this trip. Nothing has been paid.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel request')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancel request'),
+          ),
         ],
       ),
     );
@@ -181,11 +202,15 @@ class _TripCardState extends ConsumerState<_TripCard> {
     final booking = widget.booking;
     final comment = await showDialog<String>(
       context: context,
-      builder: (_) => _FeedbackDialog(operatorName: booking.operatorName ?? 'your operator'),
+      builder: (_) => _FeedbackDialog(
+        operatorName: booking.operatorName ?? 'your operator',
+      ),
     );
     if (comment == null) return;
     await _run(() async {
-      await ref.read(bookingsRepositoryProvider).submitFeedback(
+      await ref
+          .read(bookingsRepositoryProvider)
+          .submitFeedback(
             itineraryBookingId: booking.id,
             itineraryId: booking.itineraryId,
             operatorId: booking.operatorId,
@@ -202,7 +227,12 @@ class _TripCardState extends ConsumerState<_TripCard> {
     final booking = widget.booking;
     final days = daysFromToday(booking.travelStartDate);
     final photo = booking.itineraryCoverPhotoUrl;
-    final canGiveFeedback = booking.status == 'confirmed' && days <= 0 && widget.review == null;
+    // Written feedback is for itinerary trips (the website's review form works the same way).
+    final canGiveFeedback =
+        !booking.isDirect &&
+        booking.status == 'confirmed' &&
+        days <= 0 &&
+        widget.review == null;
     final existingFeedback = widget.review?.comment?.trim();
 
     return Card(
@@ -217,8 +247,12 @@ class _TripCardState extends ConsumerState<_TripCard> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(photo, fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.mist)),
+                  Image.network(
+                    photo,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: AppColors.mist),
+                  ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -228,14 +262,21 @@ class _TripCardState extends ConsumerState<_TripCard> {
                       ),
                     ),
                   ),
-                  Positioned(left: 10, top: 10, child: _StatusChip(status: booking.status, onPhoto: true)),
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: _StatusChip(status: booking.status, onPhoto: true),
+                  ),
                   if (booking.status == 'confirmed' && days > 0)
                     Positioned(
                       left: 14,
                       bottom: 10,
                       child: Text(
                         '$days day${days == 1 ? '' : 's'} to go',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                 ],
@@ -249,20 +290,32 @@ class _TripCardState extends ConsumerState<_TripCard> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(booking.itineraryTitle ?? 'Itinerary',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        booking.isDirect
+                            ? 'Trip with ${booking.operatorName ?? 'your operator'}'
+                            : (booking.itineraryTitle ?? 'Itinerary'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                    if (photo == null || photo.isEmpty) _StatusChip(status: booking.status),
+                    if (photo == null || photo.isEmpty)
+                      _StatusChip(status: booking.status),
                   ],
                 ),
-                if (booking.operatorName != null)
-                  Text('with ${booking.operatorName}', style: const TextStyle(color: AppColors.stoneGrey)),
+                if (booking.operatorName != null && !booking.isDirect)
+                  Text(
+                    'with ${booking.operatorName}',
+                    style: const TextStyle(color: AppColors.stoneGrey),
+                  ),
                 const SizedBox(height: 2),
                 Text(
                   '${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveller${booking.travelerCount == 1 ? '' : 's'}',
                   style: const TextStyle(color: AppColors.stoneGrey),
                 ),
-                if (existingFeedback != null && existingFeedback.isNotEmpty) ...[
+                if (existingFeedback != null &&
+                    existingFeedback.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
@@ -271,8 +324,13 @@ class _TripCardState extends ConsumerState<_TripCard> {
                       color: AppColors.mist,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
-                    child: Text('Your feedback: "$existingFeedback"',
-                        style: const TextStyle(fontStyle: FontStyle.italic, height: 1.4)),
+                    child: Text(
+                      'Your feedback: "$existingFeedback"',
+                      style: const TextStyle(
+                        fontStyle: FontStyle.italic,
+                        height: 1.4,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -281,25 +339,30 @@ class _TripCardState extends ConsumerState<_TripCard> {
           OverflowBar(
             alignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => Navigator.of(context).push(
+              if (!booking.isDirect)
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => ItineraryDetailScreen(itineraryId: booking.itineraryId),
+                            builder: (_) => ItineraryDetailScreen(
+                              itineraryId: booking.itineraryId,
+                            ),
                           ),
                         ),
-                child: const Text('Trip details'),
-              ),
+                  child: const Text('Trip details'),
+                ),
               TextButton.icon(
                 onPressed: _busy ? null : _openChat,
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Message'),
               ),
-              if (booking.status == 'requested')
+              if (booking.canCancel)
                 TextButton(
                   onPressed: _busy ? null : _cancel,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.stoneGrey),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.stoneGrey,
+                  ),
                   child: const Text('Cancel request'),
                 ),
               if (canGiveFeedback)
@@ -362,9 +425,14 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
-          onPressed: text.length < _minLength ? null : () => Navigator.of(context).pop(text),
+          onPressed: text.length < _minLength
+              ? null
+              : () => Navigator.of(context).pop(text),
           child: const Text('Post feedback'),
         ),
       ],
@@ -394,7 +462,11 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
       ),
     );
   }

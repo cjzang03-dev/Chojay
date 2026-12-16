@@ -22,6 +22,7 @@ class BookingRequest {
     this.itineraryTitle,
     this.itineraryCoverPhotoUrl,
     this.operatorName,
+    this.isDirect = false,
   });
 
   final String id;
@@ -39,6 +40,28 @@ class BookingRequest {
   final String? itineraryTitle;
   final String? itineraryCoverPhotoUrl;
   final String? operatorName;
+
+  /// Booked straight with an operator from their profile page on the
+  /// website (the `bookings` table), not through one of our itineraries.
+  final bool isDirect;
+
+  /// Still waiting for the operator, so the traveller can cancel for free.
+  bool get canCancel => isDirect ? status == 'pending' : status == 'requested';
+
+  factory BookingRequest.fromDirectJson(Map<String, dynamic> json, {String? operatorName}) {
+    return BookingRequest(
+      id: json['id'] as String,
+      itineraryId: '',
+      operatorId: (json['agency_id'] as String?) ?? '',
+      travelStartDate: DateTime.parse(json['start_date'] as String),
+      travelerCount: json['num_persons'] as int? ?? 1,
+      notes: json['message'] as String?,
+      status: json['status'] as String? ?? 'pending',
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      operatorName: operatorName,
+      isDirect: true,
+    );
+  }
 
   factory BookingRequest.fromJson(Map<String, dynamic> json) {
     final itinerary = json['itineraries'] as Map<String, dynamic>?;
