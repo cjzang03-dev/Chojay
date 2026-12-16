@@ -27,14 +27,18 @@ class BhutanEvent {
   final String? imageUrl;
   final String? icon;
 
-  String get place => (location?.trim().isNotEmpty ?? false) ? location! : (dzongkhag ?? '');
+  String get place =>
+      (location?.trim().isNotEmpty ?? false) ? location! : (dzongkhag ?? '');
 
   /// Wikimedia Commons photos are used under licences that require credit;
   /// their file page names the author and licence.
   String? get photoCreditUrl {
-    final match = RegExp(r'^https://commons\.wikimedia\.org/wiki/Special:FilePath/([^?#]+)')
-        .firstMatch(imageUrl ?? '');
-    return match == null ? null : 'https://commons.wikimedia.org/wiki/File:${match.group(1)}';
+    final match = RegExp(
+      r'^https://commons\.wikimedia\.org/wiki/Special:FilePath/([^?#]+)',
+    ).firstMatch(imageUrl ?? '');
+    return match == null
+        ? null
+        : 'https://commons.wikimedia.org/wiki/File:${match.group(1)}';
   }
 
   factory BhutanEvent.fromJson(Map<String, dynamic> json) {
@@ -65,10 +69,38 @@ class EventsRepository {
         .limit(limit);
     return rows.map(BhutanEvent.fromJson).toList();
   }
+
+  /// Everything from the last 12 months onwards, for the calendar. When next
+  /// year's dates haven't been added yet, the calendar shows last year's.
+  Future<List<BhutanEvent>> fetchForCalendar() async {
+    final now = DateTime.now();
+    final from = DateTime(
+      now.year - 1,
+      now.month,
+      now.day,
+    ).toIso8601String().split('T').first;
+    final rows = await supabase
+        .from('events')
+        .select()
+        .gte('end_date', from)
+        .order('start_date', ascending: true)
+        .limit(200);
+    return rows.map(BhutanEvent.fromJson).toList();
+  }
 }
 
-final eventsRepositoryProvider = Provider<EventsRepository>((ref) => EventsRepository());
+final eventsRepositoryProvider = Provider<EventsRepository>(
+  (ref) => EventsRepository(),
+);
 
-final upcomingEventsProvider = FutureProvider.autoDispose<List<BhutanEvent>>((ref) {
+final upcomingEventsProvider = FutureProvider.autoDispose<List<BhutanEvent>>((
+  ref,
+) {
   return ref.watch(eventsRepositoryProvider).fetchUpcoming();
+});
+
+final calendarEventsProvider = FutureProvider.autoDispose<List<BhutanEvent>>((
+  ref,
+) {
+  return ref.watch(eventsRepositoryProvider).fetchForCalendar();
 });
