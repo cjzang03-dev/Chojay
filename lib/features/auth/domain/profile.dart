@@ -13,6 +13,9 @@ class Profile {
     this.bio,
     this.photoUrl,
     this.isAdmin = false,
+    this.hasIdDocument = false,
+    this.rejectionReason,
+    this.agencyCode,
   });
 
   final String id;
@@ -26,6 +29,13 @@ class Profile {
   final String? bio;
   final String? photoUrl;
   final bool isAdmin;
+
+  /// A passport/ID (travellers) or licence (partners) has been uploaded.
+  final bool hasIdDocument;
+  final String? rejectionReason;
+
+  /// Operators: the code guides enter to join their team.
+  final String? agencyCode;
 
   bool get isPartner => userType == 'guide' || userType == 'operator';
 
@@ -53,6 +63,10 @@ class Profile {
       bio: json['bio'] as String?,
       photoUrl: json['photo_url'] as String?,
       isAdmin: json['is_admin'] as bool? ?? false,
+      hasIdDocument:
+          (json['verification_document_path'] as String?)?.isNotEmpty ?? false,
+      rejectionReason: json['verification_rejection_reason'] as String?,
+      agencyCode: json['agency_code'] as String?,
     );
   }
 }

@@ -12,7 +12,10 @@ import '../../auth/data/auth_providers.dart';
 class PrivacyAccountScreen extends ConsumerWidget {
   const PrivacyAccountScreen({super.key});
 
-  Future<void> _emailSupport(BuildContext context, {required String subject}) async {
+  Future<void> _emailSupport(
+    BuildContext context, {
+    required String subject,
+  }) async {
     final uri = Uri(
       scheme: 'mailto',
       path: SiteLinks.supportEmail,
@@ -44,18 +47,25 @@ class PrivacyAccountScreen extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.description_outlined, color: AppColors.himalayanGreenDark),
+                  leading: const Icon(
+                    Icons.description_outlined,
+                    color: AppColors.himalayanGreenDark,
+                  ),
                   title: const Text('Request a copy of your data'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _emailSupport(context, subject: 'Data request'),
                 ),
                 const Divider(height: 1, indent: 56),
                 ListTile(
-                  leading: const Icon(Icons.delete_outline_rounded, color: AppColors.errorRed),
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.errorRed,
+                  ),
                   title: const Text('Request account deletion'),
                   subtitle: const Text('Completed within 30 days'),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _emailSupport(context, subject: 'Delete my account'),
+                  onTap: () =>
+                      _emailSupport(context, subject: 'Delete my account'),
                 ),
               ],
             ),

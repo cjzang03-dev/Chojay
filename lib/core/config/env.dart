@@ -14,8 +14,9 @@ class Env {
   /// The OAuth web client ID from Google Cloud Console, required by
   /// google_sign_in on Android/iOS even when using Supabase's hosted OAuth,
   /// and used directly for the web sign-in button.
-  static const googleWebClientId =
-      String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
 
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;

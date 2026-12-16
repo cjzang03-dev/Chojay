@@ -16,14 +16,18 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
-  late final _nameController =
-      TextEditingController(text: widget.profile?.fullName ?? '');
-  late final _phoneController =
-      TextEditingController(text: widget.profile?.phone ?? '');
-  late final _countryController =
-      TextEditingController(text: widget.profile?.country ?? '');
-  late final _bioController =
-      TextEditingController(text: widget.profile?.bio ?? '');
+  late final _nameController = TextEditingController(
+    text: widget.profile?.fullName ?? '',
+  );
+  late final _phoneController = TextEditingController(
+    text: widget.profile?.phone ?? '',
+  );
+  late final _countryController = TextEditingController(
+    text: widget.profile?.country ?? '',
+  );
+  late final _bioController = TextEditingController(
+    text: widget.profile?.bio ?? '',
+  );
   bool _saving = false;
 
   @override
@@ -38,15 +42,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your name.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter your name.')));
       return;
     }
 
     setState(() => _saving = true);
     try {
-      await ref.read(authRepositoryProvider).updateProfile(
+      await ref
+          .read(authRepositoryProvider)
+          .updateProfile(
             fullName: name,
             phone: _phoneController.text.trim().isEmpty
                 ? null
@@ -101,8 +107,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           TextField(
             controller: _bioController,
             maxLines: 4,
-            decoration:
-                const InputDecoration(hintText: 'A short note for your guide'),
+            decoration: const InputDecoration(
+              hintText: 'A short note for your guide',
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           ElevatedButton(
@@ -112,7 +119,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text('Save'),
           ),

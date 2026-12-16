@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +7,7 @@ import '../../../core/config/links.dart';
 import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../auth/domain/profile.dart';
 import '../../currency/presentation/exchange_rate_card.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../travel_info/presentation/before_you_go_screen.dart';
@@ -18,13 +20,18 @@ import '../../help/presentation/app_tour.dart';
 /// The team's WhatsApp number, set by the admin on the website
 /// (platform_settings.whatsapp_number) — the same number the website's
 /// WhatsApp button uses.
-final supportWhatsAppProvider = FutureProvider.autoDispose<String?>((ref) async {
+final supportWhatsAppProvider = FutureProvider.autoDispose<String?>((
+  ref,
+) async {
   final row = await supabase
       .from('platform_settings')
       .select('whatsapp_number')
       .eq('id', 1)
       .maybeSingle();
-  final digits = (row?['whatsapp_number'] as String?)?.replaceAll(RegExp(r'[^0-9]'), '');
+  final digits = (row?['whatsapp_number'] as String?)?.replaceAll(
+    RegExp(r'[^0-9]'),
+    '',
+  );
   return digits == null || digits.isEmpty ? null : digits;
 });
 
@@ -34,7 +41,11 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _contactUs(BuildContext context, String? whatsApp) async {
     final uri = whatsApp != null
         ? Uri.parse('https://wa.me/$whatsApp')
-        : Uri(scheme: 'mailto', path: SiteLinks.supportEmail, query: 'subject=Help%20with%20my%20trip');
+        : Uri(
+            scheme: 'mailto',
+            path: SiteLinks.supportEmail,
+            query: 'subject=Help%20with%20my%20trip',
+          );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -58,8 +69,8 @@ class ProfileScreen extends ConsumerWidget {
     final name = profile?.fullName?.isNotEmpty == true
         ? profile!.fullName!
         : user?.userMetadata?['full_name'] as String? ??
-            user?.userMetadata?['name'] as String? ??
-            'Traveller';
+              user?.userMetadata?['name'] as String? ??
+              'Traveller';
     final avatarUrl = profile?.photoUrl?.isNotEmpty == true
         ? profile!.photoUrl
         : user?.userMetadata?['avatar_url'] as String?;
@@ -69,11 +80,6 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          Text(
-            isPartner ? 'Your Journey in Bhutan account' : 'A journey that\'s uniquely yours',
-            style: const TextStyle(color: AppColors.stoneGrey),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
@@ -85,10 +91,9 @@ class ProfileScreen extends ConsumerWidget {
                 CircleAvatar(
                   radius: 32,
                   backgroundColor: Colors.white.withValues(alpha: 0.15),
-                  backgroundImage:
-                      avatarUrl != null && avatarUrl.isNotEmpty
-                          ? NetworkImage(avatarUrl)
-                          : null,
+                  backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                      ? NetworkImage(avatarUrl)
+                      : null,
                   child: avatarUrl == null || avatarUrl.isEmpty
                       ? const Icon(Icons.person, color: Colors.white, size: 32)
                       : null,
@@ -105,13 +110,28 @@ class ProfileScreen extends ConsumerWidget {
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         profile?.roleLabel ?? 'Traveller',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
                       ),
+                      if (profile?.email?.isNotEmpty ??
+                          (user?.email?.isNotEmpty ?? false))
+                        Text(
+                          profile?.email ?? user!.email!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -138,13 +158,29 @@ class ProfileScreen extends ConsumerWidget {
             Card(
               margin: EdgeInsets.zero,
               child: ListTile(
-                leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.himalayanGreen),
-                title: const Text('Admin dashboard', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Approve operators, payments and content on the website'),
+                leading: const Icon(
+                  Icons.admin_panel_settings_outlined,
+                  color: AppColors.himalayanGreen,
+                ),
+                title: const Text(
+                  'Admin dashboard',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Approve operators, payments and content on the website',
+                ),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 20),
                 onTap: () => openExternal(context, SiteLinks.admin),
               ),
             ),
+          ],
+          if (profile != null && !profile.isAdmin) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _VerificationCard(profile: profile),
+          ],
+          if (profile?.userType == 'operator') ...[
+            const SizedBox(height: AppSpacing.sm),
+            _GuideCodeCard(code: profile!.agencyCode),
           ],
           const SizedBox(height: AppSpacing.md),
           if (!isPartner) const ExchangeRateCard(),
@@ -165,7 +201,9 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.person_outline_rounded,
                   label: 'Personal information',
-                  subtitle: isPartner ? 'Your account details' : 'Your traveller details',
+                  subtitle: isPartner
+                      ? 'Your account details'
+                      : 'Your traveller details',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => EditProfileScreen(profile: profile),
@@ -176,9 +214,13 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifications',
+                  subtitle: isPartner
+                      ? 'Bookings, messages and updates'
+                      : 'Booking updates and messages',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen()),
+                      builder: (_) => const NotificationsScreen(),
+                    ),
                   ),
                 ),
                 if (!isPartner) ...[
@@ -188,7 +230,9 @@ class ProfileScreen extends ConsumerWidget {
                     label: 'Before you go',
                     subtitle: 'Visa, fees, seasons & money',
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const BeforeYouGoScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const BeforeYouGoScreen(),
+                      ),
                     ),
                   ),
                 ],
@@ -198,21 +242,26 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'How booking works',
                   subtitle: 'Requests, payment & refunds',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const HowBookingWorksScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const HowBookingWorksScreen(),
+                    ),
                   ),
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.help_outline_rounded,
                   label: 'App tour',
-                  subtitle: 'See what each icon does',
-                  onTap: () => ref.read(appTourRequestProvider.notifier).state++,
+                  subtitle: 'A quick walk through the app',
+                  onTap: () =>
+                      ref.read(appTourRequestProvider.notifier).state++,
                 ),
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.support_agent_rounded,
                   label: 'Contact us',
-                  subtitle: whatsApp != null ? 'WhatsApp our team' : 'Email our team',
+                  subtitle: whatsApp != null
+                      ? 'WhatsApp our team'
+                      : 'Email our team',
                   onTap: () => _contactUs(context, whatsApp),
                 ),
                 const Divider(height: 1, indent: 56),
@@ -221,7 +270,9 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Send feedback',
                   subtitle: 'Tell us what to improve',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SendFeedbackScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const SendFeedbackScreen(),
+                    ),
                   ),
                 ),
                 const Divider(height: 1, indent: 56),
@@ -230,7 +281,9 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Privacy & account',
                   subtitle: 'Your information, your choice',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PrivacyAccountScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyAccountScreen(),
+                    ),
                   ),
                 ),
               ],
@@ -268,7 +321,127 @@ class _MenuRow extends StatelessWidget {
       leading: Icon(icon, color: AppColors.himalayanGreenDark),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.stoneGrey),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.stoneGrey,
+      ),
+    );
+  }
+}
+
+/// Where the account stands with our checks, and what to do next.
+/// Travellers need an approved ID to book; guides and operators to appear
+/// to travellers.
+class _VerificationCard extends StatelessWidget {
+  const _VerificationCard({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = profile.verificationStatus;
+    final partner = profile.isPartner;
+    final document = profile.userType == 'guide'
+        ? 'licence'
+        : partner
+        ? 'documents'
+        : 'ID';
+
+    final (
+      IconData icon,
+      Color color,
+      String title,
+      String body,
+      bool upload,
+    ) = switch (status) {
+      'approved' => (
+        Icons.verified_rounded,
+        AppColors.success,
+        partner ? 'Account approved' : 'Identity verified',
+        partner
+            ? 'Travellers can find and book you.'
+            : 'You can book any trip.',
+        false,
+      ),
+      'rejected' => (
+        Icons.error_outline_rounded,
+        AppColors.errorRed,
+        'Your $document wasn\'t approved',
+        (profile.rejectionReason?.trim().isNotEmpty ?? false)
+            ? '${profile.rejectionReason!.trim()} Please upload it again.'
+            : 'Please upload a clearer copy.',
+        true,
+      ),
+      _ when profile.hasIdDocument => (
+        Icons.hourglass_top_rounded,
+        AppColors.goldText,
+        'We\'re checking your $document',
+        'Usually done within 24 hours. We\'ll send you a notification.',
+        false,
+      ),
+      _ => (
+        Icons.badge_outlined,
+        AppColors.himalayanGreen,
+        partner ? 'Upload your $document' : 'Verify your identity to book',
+        partner ? 'We check every partner before travellers can book them.' : 'Upload your passport or ID once. You can message operators in the meantime.',
+        true,
+      ),
+    };
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(icon, color: color),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(body),
+        trailing: upload
+            ? const Icon(Icons.open_in_new_rounded, size: 20)
+            : null,
+        onTap: upload ? () => openExternal(context, SiteLinks.uploadId) : null,
+      ),
+    );
+  }
+}
+
+/// Operators share this code with their guides, who enter it to join.
+class _GuideCodeCard extends StatelessWidget {
+  const _GuideCodeCard({required this.code});
+
+  final String? code;
+
+  @override
+  Widget build(BuildContext context) {
+    final has = code?.trim().isNotEmpty ?? false;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(
+          Icons.group_add_outlined,
+          color: AppColors.himalayanGreen,
+        ),
+        title: Text(
+          has ? 'Guide code: ${code!.trim()}' : 'Guide code',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          has ? 'Your guides enter this code to join your team.' : 'Set one on the website dashboard so your guides can join your team.',
+        ),
+        trailing: has
+            ? IconButton(
+                tooltip: 'Copy code',
+                icon: const Icon(Icons.copy_rounded, size: 20),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: code!.trim()));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Guide code copied')),
+                    );
+                  }
+                },
+              )
+            : const Icon(Icons.open_in_new_rounded, size: 20),
+        onTap: has ? null : () => openExternal(context, SiteLinks.dashboard),
+      ),
     );
   }
 }

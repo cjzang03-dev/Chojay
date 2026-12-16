@@ -41,7 +41,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
       isOperator
           ? tab('Itineraries', 'Our itineraries you can apply to run, and the status of your applications.')
           : tab('Home', 'Your operator, your verification and the trips you\'re guiding.'),
-      if (isOperator) tab('My Packages', 'Create your own packages and send them to our team for review.'),
+      if (isOperator) tab('Packages', 'Create your own packages and send them to our team for review.'),
       tab('Bookings', 'Booking requests from travellers and your confirmed trips.'),
       tab('Chat', 'Message travellers. A red number means unread messages.'),
       tab('Profile', 'Your details, help, contact us and sign out.'),
@@ -93,7 +93,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
         const NavigationDestination(
           icon: Icon(Icons.card_travel_outlined),
           selectedIcon: Icon(Icons.card_travel),
-          label: 'My Packages',
+          label: 'Packages',
         ),
       const NavigationDestination(
         icon: Icon(Icons.calendar_month_outlined),

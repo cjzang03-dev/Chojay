@@ -68,8 +68,9 @@ class ExchangeRateCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text('1 ${currency.name} =',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.stoneGrey)),
+            if (!rateAsync.hasError || rateAsync.hasValue)
+              Text('1 ${currency.name} =',
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.stoneGrey)),
             rateAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.all(14),

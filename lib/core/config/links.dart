@@ -12,6 +12,9 @@ class SiteLinks {
   static const refund = '$base/refund-policy';
   static const deleteAccount = '$base/delete-account';
   static const admin = '$base/admin';
+  static const uploadId = '$base/setup-profile';
+  static const dashboard = '$base/dashboard';
+
   /// Website sign-in page; its "Forgot your password?" link sends a reset email.
   static const signIn = '$base/login?mode=signin';
   static const register = '$base/login';
@@ -21,10 +24,13 @@ class SiteLinks {
 
 /// Opens [url] in the browser, with a snackbar if nothing can handle it.
 Future<void> openExternal(BuildContext context, String url) async {
-  final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  final opened = await launchUrl(
+    Uri.parse(url),
+    mode: LaunchMode.externalApplication,
+  );
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Couldn\'t open that page.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Couldn\'t open that page.')));
   }
 }
