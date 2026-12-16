@@ -7,6 +7,8 @@
 -- 2. A guide can see the itinerary bookings they're assigned to.
 -- 3. Names: the traveller can see their assigned guide's name, and the guide
 --    the traveller's and operator's (extends RUN_THIS_8's contact lookup).
+-- 4. Admins can see every booking (the admin dashboard counted almost none:
+--    there was no rule letting an admin read bookings).
 
 begin;
 
@@ -81,5 +83,18 @@ $$;
 
 revoke all on function public.get_contact_profiles(uuid[]) from public, anon;
 grant execute on function public.get_contact_profiles(uuid[]) to authenticated;
+
+-- ── 4. Admins can see every booking ─────────────────────────────────────────
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['bookings', 'itinerary_bookings'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop policy if exists "Admins can view %s" on public.%I', t, t);
+    execute format('create policy "Admins can view %s" on public.%I for select to authenticated '
+                   'using (public.is_admin_caller())', t, t);
+  end loop;
+end $$;
 
 commit;
