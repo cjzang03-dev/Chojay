@@ -171,16 +171,26 @@ class PartnerRepository {
         .eq('status', 'active');
     final ids = team.map((r) => r['guide_id'] as String).toList();
     if (ids.isEmpty) return [];
-    final profiles = await supabase.rpc('get_public_profiles_by_ids', params: {'profile_ids': ids}) as List;
-    final names = {for (final p in profiles) (p as Map)['id'] as String: p['full_name'] as String?};
     final listings = await supabase
         .from('guide_listings')
-        .select('id, user_id')
+        .select('id, user_id, full_name')
         .inFilter('user_id', ids)
         .eq('status', 'active');
-    final listingByUser = {for (final l in listings) l['user_id'] as String: l['id'] as String};
+    final listingByUser = {for (final l in listings) l['user_id'] as String: l};
+    // Team members' names (contact lookup, RUN_THIS_8), else their listing's name.
+    final names = <String, String?>{};
+    try {
+      final people = await supabase.rpc('get_contact_profiles', params: {'profile_ids': ids}) as List;
+      for (final p in people) {
+        names[(p as Map)['id'] as String] = p['full_name'] as String?;
+      }
+    } catch (_) {}
     return ids
-        .map((id) => TeamGuide(profileId: id, name: names[id] ?? 'Guide', listingId: listingByUser[id]))
+        .map((id) => TeamGuide(
+              profileId: id,
+              name: names[id] ?? listingByUser[id]?['full_name'] as String? ?? 'Guide',
+              listingId: listingByUser[id]?['id'] as String?,
+            ))
         .toList();
   }
 
