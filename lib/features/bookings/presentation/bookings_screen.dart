@@ -310,6 +310,8 @@ class _TripCardState extends ConsumerState<_TripCard> {
                     style: const TextStyle(color: AppColors.stoneGrey),
                   ),
                 const SizedBox(height: 2),
+                if (booking.guideName != null)
+                  Text('Your guide: ${booking.guideName}', style: const TextStyle(color: AppColors.stoneGrey)),
                 Text(
                   '${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveller${booking.travelerCount == 1 ? '' : 's'}',
                   style: const TextStyle(color: AppColors.stoneGrey),

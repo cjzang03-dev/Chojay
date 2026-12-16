@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../help/presentation/app_tour.dart';
+import 'guide_home_screen.dart';
 
 import '../../auth/data/auth_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
@@ -37,7 +38,9 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
       return TourStep(target: () => AppTour.navItemRect(_navKey, slot, n), title: title, body: body);
     }
     return [
-      tab('Itineraries', 'Trips you can be assigned to, and the status of your application.'),
+      isOperator
+          ? tab('Itineraries', 'Our itineraries you can apply to run, and the status of your applications.')
+          : tab('Home', 'Your operator, your verification and the trips you\'re guiding.'),
       if (isOperator) tab('My Packages', 'Create your own packages and send them to our team for review.'),
       tab('Bookings', 'Booking requests from travellers and your confirmed trips.'),
       tab('Chat', 'Message travellers. A red number means unread messages.'),
@@ -64,18 +67,28 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
         ref.watch(currentProfileProvider).valueOrNull?.userType == 'operator';
 
     final tabs = [
-      const PartnerItinerariesScreen(),
+      // Guides work through their operator, so their first tab is a home
+      // screen (operator, verification, trips) rather than itineraries to apply to.
+      isOperator
+          ? const PartnerItinerariesScreen()
+          : GuideHomeScreen(onOpenBookings: () => setState(() => _index = 1)),
       if (isOperator) const MyPackagesScreen(),
       const PartnerBookingsScreen(),
       const ChatListScreen(),
       const ProfileScreen(),
     ];
     final destinations = [
-      const NavigationDestination(
-        icon: Icon(Icons.explore_outlined),
-        selectedIcon: Icon(Icons.explore),
-        label: 'Itineraries',
-      ),
+      isOperator
+          ? const NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore),
+              label: 'Itineraries',
+            )
+          : const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
       if (isOperator)
         const NavigationDestination(
           icon: Icon(Icons.card_travel_outlined),

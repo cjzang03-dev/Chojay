@@ -16,6 +16,8 @@ class IncomingBooking {
     this.touristName,
     this.isDirect = false,
     this.travelEndDate,
+    this.guideId,
+    this.assignedToMe = false,
   });
 
   final String id;
@@ -33,6 +35,14 @@ class IncomingBooking {
   /// Booked straight with the operator (the `bookings` table), not through an itinerary.
   final bool isDirect;
   final DateTime? travelEndDate;
+
+  /// Guide on this booking: their account (itinerary bookings) or their
+  /// guide listing (website bookings).
+  final String? guideId;
+
+  /// The signed-in guide was put on this trip by their operator: they can
+  /// see it and message the traveller, but confirming is the operator's job.
+  final bool assignedToMe;
 
   /// Still waiting for the operator to confirm or decline.
   bool get isAwaitingReply => status == 'requested' || status == 'pending';
@@ -52,6 +62,7 @@ class IncomingBooking {
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       touristName: json['tourist_name'] as String?,
       isDirect: true,
+      guideId: json['guide_id'] as String?,
     );
   }
 
@@ -68,8 +79,30 @@ class IncomingBooking {
       status: json['status'] as String? ?? 'requested',
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       itineraryTitle: itinerary?['title'] as String?,
+      guideId: json['guide_id'] as String?,
     );
   }
+
+  IncomingBooking asAssignedToMe() => _copy(assignedToMe: true);
+  IncomingBooking withGuide(String? id) => _copy(guideId: id);
+
+  IncomingBooking _copy({bool? assignedToMe, String? guideId}) => IncomingBooking(
+        id: id,
+        itineraryId: itineraryId,
+        touristId: touristId,
+        travelStartDate: travelStartDate,
+        travelerCount: travelerCount,
+        indicativePriceSnapshot: indicativePriceSnapshot,
+        notes: notes,
+        status: status,
+        createdAt: createdAt,
+        itineraryTitle: itineraryTitle,
+        touristName: touristName,
+        isDirect: isDirect,
+        travelEndDate: travelEndDate,
+        guideId: guideId ?? this.guideId,
+        assignedToMe: assignedToMe ?? this.assignedToMe,
+      );
 
   IncomingBooking copyWithTouristName(String? name) => IncomingBooking(
         id: id,
@@ -85,6 +118,8 @@ class IncomingBooking {
         touristName: name ?? touristName,
         isDirect: isDirect,
         travelEndDate: travelEndDate,
+        guideId: guideId,
+        assignedToMe: assignedToMe,
       );
 
   IncomingBooking copyWithStatus(String newStatus) => IncomingBooking(
@@ -101,5 +136,7 @@ class IncomingBooking {
         touristName: touristName,
         isDirect: isDirect,
         travelEndDate: travelEndDate,
+        guideId: guideId,
+        assignedToMe: assignedToMe,
       );
 }

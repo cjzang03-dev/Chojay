@@ -23,6 +23,7 @@ class BookingRequest {
     this.itineraryCoverPhotoUrl,
     this.operatorName,
     this.isDirect = false,
+    this.guideName,
   });
 
   final String id;
@@ -44,6 +45,26 @@ class BookingRequest {
   /// Booked straight with an operator from their profile page on the
   /// website (the `bookings` table), not through one of our itineraries.
   final bool isDirect;
+
+  /// The guide the operator put on this trip, once they have.
+  final String? guideName;
+
+  BookingRequest withGuideName(String? name) => BookingRequest(
+        id: id,
+        itineraryId: itineraryId,
+        operatorId: operatorId,
+        travelStartDate: travelStartDate,
+        travelerCount: travelerCount,
+        indicativePriceSnapshot: indicativePriceSnapshot,
+        notes: notes,
+        status: status,
+        createdAt: createdAt,
+        itineraryTitle: itineraryTitle,
+        itineraryCoverPhotoUrl: itineraryCoverPhotoUrl,
+        operatorName: operatorName,
+        isDirect: isDirect,
+        guideName: name,
+      );
 
   /// Still waiting for the operator, so the traveller can cancel for free.
   bool get canCancel => isDirect ? status == 'pending' : status == 'requested';

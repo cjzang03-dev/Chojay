@@ -65,7 +65,7 @@ class BookingsRepository {
     // Bookings made straight with an operator on the website.
     final directRows = await supabase
         .from('bookings')
-        .select('id, agency_id, start_date, num_persons, status, message, created_at')
+        .select('id, agency_id, guide_id, start_date, num_persons, status, message, created_at')
         .eq('tourist_id', touristId)
         .order('created_at', ascending: false);
     final operatorIds = directRows
@@ -80,9 +80,27 @@ class BookingsRepository {
       namesById = {for (final p in profiles) (p as Map)['id'] as String: p['full_name'] as String?};
     }
 
+    // Guides the operator put on these trips: itinerary bookings point to
+    // the guide's account (RUN_THIS_9), website bookings to a guide listing.
+    final guideIds = rows.map((r) => r['guide_id'] as String?).whereType<String>().toSet().toList();
+    var guideNames = <String, String?>{};
+    if (guideIds.isNotEmpty) {
+      try {
+        final people = await supabase.rpc('get_contact_profiles', params: {'profile_ids': guideIds}) as List;
+        guideNames = {for (final p in people) (p as Map)['id'] as String: p['full_name'] as String?};
+      } catch (_) {}
+    }
+    final listingIds = directRows.map((r) => r['guide_id'] as String?).whereType<String>().toSet().toList();
+    var listingNames = <String, String?>{};
+    if (listingIds.isNotEmpty) {
+      final listings = await supabase.from('guide_listings').select('id, full_name').inFilter('id', listingIds);
+      listingNames = {for (final l in listings) l['id'] as String: l['full_name'] as String?};
+    }
+
     return [
-      ...rows.map(BookingRequest.fromJson),
-      ...directRows.map((r) => BookingRequest.fromDirectJson(r, operatorName: namesById[r['agency_id']])),
+      ...rows.map((r) => BookingRequest.fromJson(r).withGuideName(guideNames[r['guide_id']])),
+      ...directRows.map((r) => BookingRequest.fromDirectJson(r, operatorName: namesById[r['agency_id']])
+          .withGuideName(listingNames[r['guide_id']])),
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 

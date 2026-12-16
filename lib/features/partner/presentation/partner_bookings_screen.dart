@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/widgets/error_state.dart';
 import '../../chat/data/chat_providers.dart';
 import '../../chat/presentation/chat_thread_screen.dart';
 import '../data/partner_providers.dart';
+import '../data/partner_repository.dart';
 import '../domain/incoming_booking.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
 
@@ -79,6 +81,65 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
   bool _openingChat = false;
   bool _responding = false;
   late IncomingBooking _booking = widget.booking;
+  String? _guideName;
+
+  Future<void> _assignGuide() async {
+    final List<TeamGuide> team;
+    try {
+      team = await ref.read(teamGuidesProvider.future);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t load your guides. ${friendlyError(e)}')));
+      return;
+    }
+    if (!mounted) return;
+    if (team.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('No guides in your team yet. Guides join with your operator code, then you accept them on the website under Dashboard → My Guides.'),
+      ));
+      return;
+    }
+    final picked = await showModalBottomSheet<TeamGuide>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text('Choose a guide', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            for (final g in team)
+              ListTile(
+                leading: const Icon(Icons.hiking_rounded),
+                title: Text(g.name),
+                trailing: _isCurrentGuide(g) ? const Icon(Icons.check_rounded, color: AppColors.success) : null,
+                onTap: () => Navigator.pop(context, g),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _responding = true);
+    try {
+      await ref.read(partnerRepositoryProvider).assignGuide(_booking, picked);
+      if (!mounted) return;
+      setState(() {
+        _booking = _booking.withGuide(_booking.isDirect ? picked.listingId : picked.profileId);
+        _guideName = picked.name;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${picked.name} is on this trip. They and the traveller have been told.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t assign the guide. ${friendlyError(e)}')));
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
+
+  bool _isCurrentGuide(TeamGuide g) =>
+      _booking.guideId != null && (_booking.guideId == g.profileId || _booking.guideId == g.listingId);
 
   Future<void> _respond(bool confirm) async {
     if (!confirm) {
@@ -161,7 +222,7 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                _StatusChip(status: booking.status),
+                booking.assignedToMe ? const _GuideChip() : _StatusChip(status: booking.status),
               ],
             ),
             const SizedBox(height: 4),
@@ -179,6 +240,21 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
                 Text('${booking.travelerCount}', style: TextStyle(color: AppColors.stoneGrey)),
               ],
             ),
+            if (!booking.assignedToMe) ...[
+              const SizedBox(height: 6),
+              Builder(builder: (context) {
+                final team = ref.watch(teamGuidesProvider).valueOrNull ?? const <TeamGuide>[];
+                final current = _guideName ?? team.where(_isCurrentGuide).map((g) => g.name).firstOrNull;
+                return Row(
+                  children: [
+                    const Icon(Icons.hiking_rounded, size: 16, color: AppColors.stoneGrey),
+                    const SizedBox(width: 6),
+                    Text(current != null ? 'Guide: $current' : 'No guide assigned yet',
+                        style: const TextStyle(color: AppColors.stoneGrey)),
+                  ],
+                );
+              }),
+            ],
             if (booking.notes != null && booking.notes!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(booking.notes!, style: const TextStyle(fontStyle: FontStyle.italic)),
@@ -194,7 +270,14 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
                   icon: const Icon(Icons.chat_bubble_outline, size: 18),
                   label: const Text('Message'),
                 ),
-                if (booking.isAwaitingReply) ...[
+                if (!booking.assignedToMe &&
+                    (booking.isAwaitingReply || booking.status == 'confirmed'))
+                  OutlinedButton.icon(
+                    onPressed: _responding ? null : _assignGuide,
+                    icon: const Icon(Icons.hiking_rounded, size: 18),
+                    label: Text(booking.guideId == null ? 'Assign guide' : 'Change guide'),
+                  ),
+                if (booking.isAwaitingReply && !booking.assignedToMe) ...[
                   OutlinedButton(
                     onPressed: _responding ? null : () => _respond(false),
                     child: const Text('Decline'),
@@ -233,6 +316,23 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+class _GuideChip extends StatelessWidget {
+  const _GuideChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.himalayanGreen.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Text("You're the guide",
+          style: TextStyle(color: AppColors.himalayanGreen, fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
 }

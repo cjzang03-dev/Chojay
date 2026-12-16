@@ -2,6 +2,25 @@ import '../../../core/config/supabase_client.dart';
 import '../domain/incoming_booking.dart';
 import '../domain/itinerary_application.dart';
 
+/// A guide's link to an operator (agency_guides): pending until the
+/// operator accepts them under Dashboard → My Guides.
+class GuideOperatorLink {
+  const GuideOperatorLink({required this.operatorId, required this.operatorName, required this.status});
+  final String operatorId;
+  final String operatorName;
+  final String status;
+  bool get isActive => status == 'active';
+}
+
+/// One of an operator's guides, for assigning to a booking. [listingId] is
+/// their guide listing, which website bookings point to.
+class TeamGuide {
+  const TeamGuide({required this.profileId, required this.name, this.listingId});
+  final String profileId;
+  final String name;
+  final String? listingId;
+}
+
 class PartnerRepository {
   String get _currentUserId {
     final id = supabase.auth.currentUser?.id;
@@ -46,9 +65,31 @@ class PartnerRepository {
         .eq('agency_id', userId)
         .order('created_at', ascending: false);
 
+    // Trips this person is the assigned guide on (RUN_THIS_9 for itinerary
+    // bookings; website bookings point to their guide listing).
+    var assignedRows = <Map<String, dynamic>>[];
+    try {
+      assignedRows = List<Map<String, dynamic>>.from(await supabase
+          .from('itinerary_bookings')
+          .select('*, itineraries(title)')
+          .eq('guide_id', userId)
+          .neq('operator_id', userId));
+    } catch (_) {}
+    final myListings = await supabase.from('guide_listings').select('id').eq('user_id', userId);
+    final listingIds = myListings.map((l) => l['id'] as String).toList();
+    var assignedDirect = <Map<String, dynamic>>[];
+    if (listingIds.isNotEmpty) {
+      assignedDirect = List<Map<String, dynamic>>.from(await supabase
+          .from('bookings')
+          .select('id, tourist_id, tourist_name, start_date, end_date, num_persons, status, message, created_at')
+          .inFilter('guide_id', listingIds));
+    }
+
     final bookings = [
       ...rows.map(IncomingBooking.fromJson),
       ...directRows.map(IncomingBooking.fromDirectJson),
+      ...assignedRows.map((r) => IncomingBooking.fromJson(r).asAssignedToMe()),
+      ...assignedDirect.map((r) => IncomingBooking.fromDirectJson(r).asAssignedToMe()),
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final touristIds = bookings.map((b) => b.touristId).toSet().toList();
@@ -100,5 +141,81 @@ class PartnerRepository {
       'type': confirm ? 'success' : 'warning',
       'related_id': booking.id,
     });
+  }
+
+  /// The operator(s) this guide has joined or asked to join.
+  Future<List<GuideOperatorLink>> fetchMyOperators() async {
+    final rows = await supabase
+        .from('agency_guides')
+        .select('agency_id, status')
+        .eq('guide_id', _currentUserId);
+    final ids = rows.map((r) => r['agency_id'] as String).toSet().toList();
+    if (ids.isEmpty) return [];
+    final profiles = await supabase.rpc('get_public_profiles_by_ids', params: {'profile_ids': ids}) as List;
+    final names = {for (final p in profiles) (p as Map)['id'] as String: p['full_name'] as String?};
+    return rows
+        .map((r) => GuideOperatorLink(
+              operatorId: r['agency_id'] as String,
+              operatorName: names[r['agency_id']] ?? 'Your operator',
+              status: r['status'] as String? ?? 'pending',
+            ))
+        .toList();
+  }
+
+  /// This operator's active guides, with their listing ids where they have one.
+  Future<List<TeamGuide>> fetchTeamGuides() async {
+    final team = await supabase
+        .from('agency_guides')
+        .select('guide_id')
+        .eq('agency_id', _currentUserId)
+        .eq('status', 'active');
+    final ids = team.map((r) => r['guide_id'] as String).toList();
+    if (ids.isEmpty) return [];
+    final profiles = await supabase.rpc('get_public_profiles_by_ids', params: {'profile_ids': ids}) as List;
+    final names = {for (final p in profiles) (p as Map)['id'] as String: p['full_name'] as String?};
+    final listings = await supabase
+        .from('guide_listings')
+        .select('id, user_id')
+        .inFilter('user_id', ids)
+        .eq('status', 'active');
+    final listingByUser = {for (final l in listings) l['user_id'] as String: l['id'] as String};
+    return ids
+        .map((id) => TeamGuide(profileId: id, name: names[id] ?? 'Guide', listingId: listingByUser[id]))
+        .toList();
+  }
+
+  /// Puts one of the operator's guides on a booking and tells the guide and
+  /// the traveller. Itinerary bookings store the guide's account; website
+  /// bookings store their guide listing.
+  Future<void> assignGuide(IncomingBooking booking, TeamGuide guide) async {
+    final value = booking.isDirect ? guide.listingId : guide.profileId;
+    if (value == null) {
+      throw StateError("${guide.name}'s guide profile isn't public yet, so they can't be put on this booking.");
+    }
+    final updated = await supabase
+        .from(booking.isDirect ? 'bookings' : 'itinerary_bookings')
+        .update({'guide_id': value})
+        .eq('id', booking.id)
+        .select('id') as List;
+    if (updated.isEmpty) throw StateError("The booking couldn't be updated.");
+    final trip = booking.isDirect ? 'a trip' : '"${booking.itineraryTitle ?? 'a trip'}"';
+    final date = booking.travelStartDate.toIso8601String().split('T').first;
+    await supabase.from('notifications').insert([
+      {
+        'user_id': guide.profileId,
+        'title': "You're guiding a trip",
+        'message': "You've been assigned to $trip starting $date (${booking.travelerCount} "
+            "traveller${booking.travelerCount == 1 ? '' : 's'}). It's in your Bookings.",
+        'type': 'booking',
+        'related_id': booking.id,
+      },
+      {
+        'user_id': booking.touristId,
+        'title': 'Your guide is confirmed',
+        'message': '${guide.name} will be your guide for $trip.',
+        'type': 'success',
+        'related_id': booking.id,
+      },
+    ]);
   }
 }
