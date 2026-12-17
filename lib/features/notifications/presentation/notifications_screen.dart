@@ -50,7 +50,7 @@ class NotificationsScreen extends ConsumerWidget {
               icon: Icons.notifications_none_rounded,
               title: 'Nothing here yet',
               message:
-                  'Booking updates, messages, and approvals will show up here.',
+                  'Booking updates and approvals will show up here. Messages are in Chat.',
             );
           }
           return ListView.separated(

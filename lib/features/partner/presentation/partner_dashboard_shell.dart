@@ -48,7 +48,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
       tab('Chat', 'Message travellers. A red number means unread messages.'),
       tab('Profile', 'Your details, help, contact us and sign out.'),
       TourStep(target: () => AppTour.rectOf(AppTour.bellKey), title: 'Notifications',
-          body: 'New bookings, messages and updates from our team.'),
+          body: 'New bookings and updates from our team. Messages are in Chat.'),
     ];
   }
 

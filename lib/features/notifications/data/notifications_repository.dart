@@ -15,6 +15,9 @@ class NotificationsRepository {
         .from('notifications')
         .select()
         .eq('user_id', userId)
+        // The bell is for bookings and account updates; messages show on the
+        // Chat tab's unread count instead, so they don't bury bookings.
+        .or('type.is.null,type.neq.message')
         .order('created_at', ascending: false)
         .limit(limit);
     return rows.map(AppNotification.fromJson).toList();
@@ -52,8 +55,10 @@ class NotificationsRepository {
             column: 'user_id',
             value: userId,
           ),
-          callback: (payload) =>
-              onInsert(AppNotification.fromJson(payload.newRecord)),
+          callback: (payload) {
+            if (payload.newRecord['type'] == 'message') return; // Chat tab, not the bell
+            onInsert(AppNotification.fromJson(payload.newRecord));
+          },
         )
         .subscribe();
     return channel;

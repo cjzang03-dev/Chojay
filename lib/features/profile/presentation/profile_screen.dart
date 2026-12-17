@@ -215,8 +215,8 @@ class ProfileScreen extends ConsumerWidget {
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifications',
                   subtitle: isPartner
-                      ? 'Bookings, messages and updates'
-                      : 'Booking updates and messages',
+                      ? 'Bookings and updates from our team'
+                      : 'Booking updates and news',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const NotificationsScreen(),

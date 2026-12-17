@@ -48,7 +48,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         TourStep(target: () => AppTour.navItemRect(_navKey, 4, 5), title: 'Profile',
             body: 'Your details, help, contact us and sign out.'),
         TourStep(target: () => AppTour.rectOf(AppTour.bellKey), title: 'Notifications',
-            body: 'Updates about your bookings and messages.'),
+            body: 'Updates about your bookings. Messages are in Chat.'),
         TourStep(target: () => AppTour.rectOf(AppTour.searchKey), title: 'Search',
             body: 'Find a trip by place or name.'),
         TourStep(target: () => AppTour.rectOf(AppTour.filterKey), title: 'Filter',
