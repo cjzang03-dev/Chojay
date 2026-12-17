@@ -105,6 +105,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           );
     } catch (e) {
       if (!mounted) return;
+      // Put the text back so the message isn't lost (unless they've started a new one).
+      if (_messageController.text.isEmpty) _messageController.text = content;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Couldn\'t send. ${friendlyError(e)}')),
       );
