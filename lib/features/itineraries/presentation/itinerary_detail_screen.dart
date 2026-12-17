@@ -78,6 +78,70 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
   final _operatorsKey = GlobalKey();
   _DetailTab _activeTab = _DetailTab.overview;
 
+  bool _sendingRequest = false;
+
+  /// No operator is approved for this trip yet: ask our team to line one up,
+  /// as the website's "Request This Itinerary" does.
+  Future<void> _requestTrip(String itineraryId) async {
+    final notes = TextEditingController();
+    final send = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 20, 20, 20 + MediaQuery.of(sheetContext).viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Request this trip',
+                style: Theme.of(sheetContext).textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Text(
+              'Our team will line up a verified operator to build your package '
+              'and message you. No payment yet.',
+              style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: notes,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                hintText: 'Dates, group size, anything else (optional)',
+              ),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: () => Navigator.of(sheetContext).pop(true),
+              child: const Text('Send request'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (send != true || !mounted) return;
+    setState(() => _sendingRequest = true);
+    try {
+      await ref
+          .read(itinerariesRepositoryProvider)
+          .requestItinerary(itineraryId, notes.text);
+      ref.invalidate(itineraryRequestedProvider(itineraryId));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+            'Request sent. Our team will line up an operator and message you.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Couldn't send your request. ${friendlyError(e)}")),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingRequest = false);
+    }
+  }
+
   void _scrollToOperators() {
     final context = _operatorsKey.currentContext;
     if (context == null) return;
@@ -161,7 +225,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   const SizedBox(height: 4),
                   Text(
                     detail.approvedOperators.isEmpty
-                        ? 'No operators approved for this itinerary yet.'
+                        ? 'No operator is lined up for this trip yet. Request it and our team will find a verified operator for you.'
                         : 'Choose who you\'d like to book with.',
                     style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
                   ),
@@ -191,6 +255,9 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         itinerary: itinerary,
         hasOperators: detail.approvedOperators.isNotEmpty,
         onPressed: _scrollToOperators,
+        requested: ref.watch(itineraryRequestedProvider(itinerary.id)).valueOrNull ?? false,
+        sendingRequest: _sendingRequest,
+        onRequest: () => _requestTrip(itinerary.id),
         bookingSummary: widget.bookingSummary,
       ),
     );
@@ -454,11 +521,17 @@ class _BottomPriceBar extends StatelessWidget {
     required this.hasOperators,
     required this.onPressed,
     this.bookingSummary,
+    this.requested = false,
+    this.sendingRequest = false,
+    this.onRequest,
   });
 
   final Itinerary itinerary;
   final bool hasOperators;
   final VoidCallback onPressed;
+  final bool requested;
+  final bool sendingRequest;
+  final VoidCallback? onRequest;
   final String? bookingSummary;
 
   @override
@@ -550,16 +623,24 @@ class _BottomPriceBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ElevatedButton(
-                    onPressed: hasOperators ? onPressed : null,
+                    onPressed: hasOperators
+                        ? onPressed
+                        : (requested || sendingRequest ? null : onRequest),
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(0, 46),
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                     ),
                     child: Text(
-                      hasOperators ? 'Book this trip' : 'Not yet bookable',
+                      hasOperators
+                          ? 'Book this trip'
+                          : requested
+                              ? 'Requested'
+                              : sendingRequest
+                                  ? 'Sending...'
+                                  : 'Request this trip',
                     ),
                   ),
-                  if (hasOperators)
+                  if (hasOperators || !requested)
                     const Padding(
                       padding: EdgeInsets.only(top: 3),
                       child: Text(

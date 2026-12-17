@@ -2,6 +2,35 @@ import '../../../core/config/supabase_client.dart';
 import '../domain/itinerary.dart';
 
 class ItinerariesRepository {
+  /// Whether the signed-in traveller already asked us to line up an
+  /// operator for this trip (and it's still open).
+  Future<bool> hasOpenRequest(String itineraryId) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return false;
+    final rows = await supabase
+        .from('itinerary_requests')
+        .select('id')
+        .eq('tourist_id', uid)
+        .eq('itinerary_id', itineraryId)
+        .inFilter('status', ['pending', 'in_progress'])
+        .limit(1);
+    return rows.isNotEmpty;
+  }
+
+  /// Asks our team to line up a verified operator for a trip that has none
+  /// yet — the same request the website sends. A database trigger tells
+  /// the admins.
+  Future<void> requestItinerary(String itineraryId, String? notes) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) throw StateError('Please sign in first.');
+    await supabase.from('itinerary_requests').insert({
+      'tourist_id': uid,
+      'itinerary_id': itineraryId,
+      'notes': (notes ?? '').trim().isEmpty ? null : notes!.trim(),
+      'status': 'pending',
+    });
+  }
+
   /// The public catalog: published itineraries only, newest first.
   Future<List<Itinerary>> fetchPublished() async {
     final rows = await supabase
