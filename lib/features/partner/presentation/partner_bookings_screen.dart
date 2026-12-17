@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../chat/data/chat_providers.dart';
@@ -204,8 +205,7 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
   Widget build(BuildContext context) {
     final booking = _booking;
     final date = booking.travelStartDate;
-    final dateLabel =
-        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final dateLabel = formatDate(date);
 
     return Card(
       child: Padding(

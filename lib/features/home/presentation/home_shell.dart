@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../notifications/presentation/notifications_screen.dart';
+
 import '../../help/presentation/app_tour.dart';
 
 import '../../bookings/presentation/bookings_screen.dart';
@@ -73,6 +75,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final unread = ref.watch(unreadMessageCountProvider);
     final index = ref.watch(homeTabProvider);
+    // A tapped notification asks for the chat or the trips tab.
+    ref.listen(notificationDestinationProvider, (_, dest) {
+      if (dest == null) return;
+      if (dest == 'chat') {
+        ref.invalidate(conversationsProvider);
+        ref.read(homeTabProvider.notifier).state = homeTabChat;
+      } else {
+        ref.invalidate(myBookingsProvider);
+        ref.read(homeTabProvider.notifier).state = homeTabMyTrips;
+      }
+      ref.read(notificationDestinationProvider.notifier).state = null;
+    });
     // Profile → App tour: go back to Explore and replay the tour.
     ref.listen(appTourRequestProvider, (_, __) {
       ref.read(homeTabProvider.notifier).state = 0;

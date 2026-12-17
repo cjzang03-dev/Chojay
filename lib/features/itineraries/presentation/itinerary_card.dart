@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/sample_photo.dart';
 import '../../../core/widgets/favorite_button.dart';
 import '../../favorites/data/favorites_providers.dart';
 import '../domain/itinerary.dart';
@@ -192,13 +193,7 @@ class _CoverImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) {
-      return Container(
-        color: AppColors.himalayanGreen.withValues(alpha: 0.1),
-        child: const Center(
-          child: Icon(Icons.landscape_rounded,
-              size: 40, color: AppColors.himalayanGreen),
-        ),
-      );
+      return const SamplePhoto();
     }
     return Image.network(
       url!,
@@ -212,13 +207,7 @@ class _CoverImage extends StatelessWidget {
           ),
         );
       },
-      errorBuilder: (context, error, stackTrace) => Container(
-        color: AppColors.himalayanGreen.withValues(alpha: 0.1),
-        child: const Center(
-          child: Icon(Icons.landscape_rounded,
-              size: 40, color: AppColors.himalayanGreen),
-        ),
-      ),
+      errorBuilder: (context, error, stackTrace) => const SamplePhoto(),
     );
   }
 }

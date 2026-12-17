@@ -146,10 +146,8 @@ class OperatorCard extends ConsumerWidget {
                                   child: Image.network(
                                     summary.coverPhotos[i],
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const ColoredBox(
-                                      color: AppColors.mist,
-                                      child: Icon(Icons.landscape_rounded, color: AppColors.himalayanGreen, size: 28),
-                                    ),
+                                    errorBuilder: (_, _, _) =>
+                                        Image.asset('assets/images/tigers_nest.jpg', fit: BoxFit.cover),
                                   ),
                                 ),
                               )

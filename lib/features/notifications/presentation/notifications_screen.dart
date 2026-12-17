@@ -9,6 +9,17 @@ import '../domain/app_notification.dart';
 
 import 'package:chojay/core/utils/friendly_error.dart';
 
+/// Where tapping a notification should take you; the home shells listen for
+/// it and switch tab. 'chat' or 'bookings'.
+final notificationDestinationProvider = StateProvider<String?>((ref) => null);
+
+String? destinationFor(AppNotification n) {
+  final text = '${n.title} ${n.message}'.toLowerCase();
+  if (n.type == 'message' || text.startsWith('new message')) return 'chat';
+  if (RegExp(r'booking|your guide|guiding|trip|cancelled').hasMatch(text)) return 'bookings';
+  return null;
+}
+
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
@@ -54,6 +65,12 @@ class NotificationsScreen extends ConsumerWidget {
                     ref
                         .read(notificationsProvider.notifier)
                         .markAsRead(notification.id);
+                  }
+                  // Open what it's about: the chat, or the trips/bookings tab.
+                  final dest = destinationFor(notification);
+                  if (dest != null) {
+                    ref.read(notificationDestinationProvider.notifier).state = dest;
+                    Navigator.of(context).popUntil((route) => route.isFirst);
                   }
                 },
               );

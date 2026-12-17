@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../notifications/presentation/notifications_screen.dart';
+
 import '../../help/presentation/app_tour.dart';
 import 'guide_home_screen.dart';
 
@@ -113,6 +115,13 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
     ];
 
     final index = _index >= tabs.length ? 0 : _index;
+    // A tapped notification asks for the chat or the bookings tab.
+    ref.listen(notificationDestinationProvider, (_, dest) {
+      if (dest == null) return;
+      final bookingsTab = isOperator ? 2 : 1;
+      setState(() => _index = dest == 'chat' ? bookingsTab + 1 : bookingsTab);
+      ref.read(notificationDestinationProvider.notifier).state = null;
+    });
     // Profile → App tour: go back to the first tab and replay the tour.
     ref.listen(appTourRequestProvider, (_, __) {
       setState(() => _index = 0);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/sample_photo.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/favorite_button.dart';
 import '../../bookings/presentation/booking_request_screen.dart';
@@ -9,6 +10,7 @@ import '../../favorites/data/favorites_providers.dart';
 import '../data/itineraries_providers.dart';
 import '../domain/itinerary.dart';
 import '../../travel_info/presentation/how_booking_works_screen.dart';
+
 import 'package:chojay/core/utils/friendly_error.dart';
 
 enum _DetailTab { overview, dayByDay, included }
@@ -22,18 +24,25 @@ enum _DetailTab { overview, dayByDay, included }
 /// one single scrollable column, same approach the website's equivalent
 /// panel uses.
 class ItineraryDetailScreen extends ConsumerWidget {
-  const ItineraryDetailScreen({super.key, required this.itineraryId});
+  const ItineraryDetailScreen({
+    super.key,
+    required this.itineraryId,
+    this.bookingSummary,
+  });
 
   final String itineraryId;
+
+  /// Set when opened from My trips: the traveller already booked this trip,
+  /// so the bottom bar shows their booking instead of "Book this trip".
+  final String? bookingSummary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(itineraryDetailProvider(itineraryId));
 
     return detailAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, stackTrace) => Scaffold(
         appBar: AppBar(),
         body: ErrorState(
@@ -41,16 +50,25 @@ class ItineraryDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(itineraryDetailProvider(itineraryId)),
         ),
       ),
-      data: (detail) => _DetailBody(detail: detail, itineraryId: itineraryId),
+      data: (detail) => _DetailBody(
+        detail: detail,
+        itineraryId: itineraryId,
+        bookingSummary: bookingSummary,
+      ),
     );
   }
 }
 
 class _DetailBody extends ConsumerStatefulWidget {
-  const _DetailBody({required this.detail, required this.itineraryId});
+  const _DetailBody({
+    required this.detail,
+    required this.itineraryId,
+    this.bookingSummary,
+  });
 
   final ItineraryDetail detail;
   final String itineraryId;
+  final String? bookingSummary;
 
   @override
   ConsumerState<_DetailBody> createState() => _DetailBodyState();
@@ -110,8 +128,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                     _CategoryPill(label: itinerary.category!),
                     const SizedBox(height: 10),
                   ],
-                  Text(itinerary.title,
-                      style: Theme.of(context).textTheme.headlineMedium),
+                  Text(
+                    itinerary.title,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: 14),
                   _FactsRow(
                     itinerary: itinerary,
@@ -134,8 +154,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                     _DetailTab.included => _IncludedTab(itinerary: itinerary),
                   },
                   SizedBox(height: 28, key: _operatorsKey),
-                  Text('Choose your operator',
-                      style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    'Choose your operator',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     detail.approvedOperators.isEmpty
@@ -169,6 +191,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         itinerary: itinerary,
         hasOperators: detail.approvedOperators.isNotEmpty,
         onPressed: _scrollToOperators,
+        bookingSummary: widget.bookingSummary,
       ),
     );
   }
@@ -218,7 +241,11 @@ class _PriceSection extends StatelessWidget {
                   '${itinerary.includesFlight ? '' : ', and international flights aren\'t included'}. '
                   'Send a booking request and your operator will confirm '
                   'the exact price for your dates and group before you pay.',
-                  style: const TextStyle(fontSize: 12, color: AppColors.stoneGrey, height: 1.5),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.stoneGrey,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -287,13 +314,21 @@ class _OverviewTab extends StatelessWidget {
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.verified_outlined, size: 18, color: AppColors.himalayanGreen),
+              Icon(
+                Icons.verified_outlined,
+                size: 18,
+                color: AppColors.himalayanGreen,
+              ),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Planned with local expertise. Every operator below is '
                   'Bhutanese, and our team has checked their information.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.himalayanGreenDark, height: 1.5),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.himalayanGreenDark,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -317,9 +352,7 @@ class _DayByDayTab extends StatelessWidget {
         style: TextStyle(color: AppColors.stoneGrey),
       );
     }
-    return Column(
-      children: [for (final day in days) _DayTile(day: day)],
-    );
+    return Column(children: [for (final day in days) _DayTile(day: day)]);
   }
 }
 
@@ -366,7 +399,11 @@ class _IncludedTab extends StatelessWidget {
           )
         else
           for (final item in included)
-            _ChecklistRow(label: item, icon: Icons.check_circle_rounded, color: AppColors.success),
+            _ChecklistRow(
+              label: item,
+              icon: Icons.check_circle_rounded,
+              color: AppColors.success,
+            ),
         const SizedBox(height: 18),
         const Text(
           'Not included:',
@@ -374,14 +411,22 @@ class _IncludedTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         for (final item in notIncluded)
-          _ChecklistRow(label: item, icon: Icons.cancel_rounded, color: AppColors.stoneGrey),
+          _ChecklistRow(
+            label: item,
+            icon: Icons.cancel_rounded,
+            color: AppColors.stoneGrey,
+          ),
       ],
     );
   }
 }
 
 class _ChecklistRow extends StatelessWidget {
-  const _ChecklistRow({required this.label, required this.icon, required this.color});
+  const _ChecklistRow({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
 
   final String label;
   final IconData icon;
@@ -408,11 +453,13 @@ class _BottomPriceBar extends StatelessWidget {
     required this.itinerary,
     required this.hasOperators,
     required this.onPressed,
+    this.bookingSummary,
   });
 
   final Itinerary itinerary;
   final bool hasOperators;
   final VoidCallback onPressed;
+  final String? bookingSummary;
 
   @override
   Widget build(BuildContext context) {
@@ -440,47 +487,91 @@ class _BottomPriceBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    price == null ? 'Price on request' : 'Sample price · from $price',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.himalayanGreenDark,
+                  if (bookingSummary != null) ...[
+                    const Text(
+                      'Your booking',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.himalayanGreenDark,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${price == null ? '' : 'per person · '}${itinerary.extrasNote.toLowerCase()}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.stoneGrey),
-                  ),
+                    Text(
+                      bookingSummary!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.stoneGrey,
+                      ),
+                    ),
+                  ] else ...[
+                    // The number first, so it's never the part cut off on a narrow screen.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        price == null ? 'Price on request' : 'From $price',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.himalayanGreenDark,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${price == null ? '' : 'Sample price per person · '}${itinerary.extrasNote.toLowerCase()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.stoneGrey,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ElevatedButton(
-                  onPressed: hasOperators ? onPressed : null,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 22),
-                  ),
-                  child: Text(hasOperators ? 'Book this trip' : 'Not yet bookable'),
+            if (bookingSummary != null)
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                // The app theme makes buttons full width; in this row that
+                // squeezed the text beside it to one letter per line.
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
                 ),
-                if (hasOperators)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 3),
+                child: const Text('Back to My trips'),
+              )
+            else
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ElevatedButton(
+                    onPressed: hasOperators ? onPressed : null,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                    ),
                     child: Text(
-                      'No payment yet',
-                      style: TextStyle(fontSize: 10.5, color: AppColors.stoneGrey),
+                      hasOperators ? 'Book this trip' : 'Not yet bookable',
                     ),
                   ),
-              ],
-            ),
+                  if (hasOperators)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 3),
+                      child: Text(
+                        'No payment yet',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.stoneGrey,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
           ],
         ),
       ),
@@ -553,7 +644,11 @@ class _FactsRow extends StatelessWidget {
                     color: AppColors.mist,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: Icon(icon, size: 20, color: AppColors.himalayanGreenDark),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: AppColors.himalayanGreenDark,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -561,7 +656,10 @@ class _FactsRow extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppColors.stoneGrey),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.stoneGrey,
+                  ),
                 ),
               ],
             ),
@@ -580,22 +678,13 @@ class _HeroImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) {
-      return Container(
-        color: AppColors.himalayanGreen,
-        child: const Center(
-          child: Icon(Icons.landscape_rounded, size: 56, color: Colors.white),
-        ),
-      );
+      return const SamplePhoto();
     }
     return Image.network(
       url!,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
-        color: AppColors.himalayanGreen,
-        child: const Center(
-          child: Icon(Icons.landscape_rounded, size: 56, color: Colors.white),
-        ),
-      ),
+      errorBuilder: (context, error, stackTrace) =>
+          const SamplePhoto(),
     );
   }
 }
@@ -634,8 +723,10 @@ class _DayTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (day.title != null && day.title!.isNotEmpty)
-                  Text(day.title!,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    day.title!,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 if (day.description != null && day.description!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),

@@ -313,10 +313,8 @@ class _PhotoPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: AppColors.mist,
-      child: Center(child: Icon(Icons.landscape_rounded, color: AppColors.himalayanGreen)),
-    );
+    // A real Bhutan photo, not an icon (too small here for the "Sample photo" label).
+    return Image.asset('assets/images/tigers_nest.jpg', fit: BoxFit.cover);
   }
 }
 

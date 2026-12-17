@@ -311,7 +311,10 @@ class _TripCardState extends ConsumerState<_TripCard> {
                   ),
                 const SizedBox(height: 2),
                 if (booking.guideName != null)
-                  Text('Your guide: ${booking.guideName}', style: const TextStyle(color: AppColors.stoneGrey)),
+                  Text(
+                    'Your guide: ${booking.guideName}',
+                    style: const TextStyle(color: AppColors.stoneGrey),
+                  ),
                 Text(
                   '${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveller${booking.travelerCount == 1 ? '' : 's'}',
                   style: const TextStyle(color: AppColors.stoneGrey),
@@ -349,6 +352,8 @@ class _TripCardState extends ConsumerState<_TripCard> {
                           MaterialPageRoute(
                             builder: (_) => ItineraryDetailScreen(
                               itineraryId: booking.itineraryId,
+                              bookingSummary:
+                                  '${_statusWord(booking.status)} · ${formatDate(booking.travelStartDate)} · ${booking.travelerCount} traveller${booking.travelerCount == 1 ? '' : 's'}',
                             ),
                           ),
                         ),
@@ -473,3 +478,11 @@ class _StatusChip extends StatelessWidget {
     );
   }
 }
+
+String _statusWord(String status) => switch (status) {
+  'confirmed' => 'Confirmed',
+  'requested' || 'pending' => 'Requested',
+  'cancelled' => 'Cancelled',
+  'declined' => 'Declined',
+  _ => status,
+};

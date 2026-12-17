@@ -91,9 +91,12 @@ class _ConversationTile extends ConsumerWidget {
         child: conversation.otherPhotoUrl == null ||
                 conversation.otherPhotoUrl!.isEmpty
             ? Icon(
-                conversation.otherUserType == 'guide'
-                    ? Icons.hiking_rounded
-                    : Icons.business_center_rounded,
+                // Who the other person is: guide, operator, or a traveller.
+                switch (conversation.otherUserType) {
+                  'guide' => Icons.hiking_rounded,
+                  'operator' => Icons.business_center_rounded,
+                  _ => Icons.luggage_rounded,
+                },
                 color: AppColors.himalayanGreen,
               )
             : null,
