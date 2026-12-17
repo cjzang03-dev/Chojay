@@ -433,6 +433,7 @@ class _PackageEditorScreenState extends ConsumerState<PackageEditorScreen> {
                 child: Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: OutlinedButton(
                         onPressed: _saving != null ? null : () => _submit(false),
                         child: Text(_saving == 'draft' ? 'Saving…' : 'Save draft'),
@@ -440,10 +441,15 @@ class _PackageEditorScreenState extends ConsumerState<PackageEditorScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
+                      flex: 3,
                       child: ElevatedButton(
                         onPressed: _saving != null ? null : () => _submit(true),
-                        child: Text(
-                            _saving == 'publish' ? 'Submitting…' : 'Submit for review'),
+                        // One line, so it stays the same height as Save draft.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_saving == 'publish' ? 'Submitting…' : 'Submit for review',
+                              maxLines: 1),
+                        ),
                       ),
                     ),
                   ],

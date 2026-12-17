@@ -48,14 +48,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _isSigningIn = true);
     try {
-      await ref.read(authRepositoryProvider).signInWithEmail(email, _password.text);
+      await ref
+          .read(authRepositoryProvider)
+          .signInWithEmail(email, _password.text);
     } on AuthException catch (e) {
       if (!mounted) return;
       final wrong = e.message.toLowerCase().contains('invalid login');
       await showErrorDialog(
         context,
         title: 'Sign-in failed',
-        error: wrong ? 'That email and password don\'t match an account. If you signed up with Google, use Continue with Google.' : e.message,
+        error: wrong
+            ? 'That email and password don\'t match an account. If you signed up with Google, use Continue with Google.'
+            : e.message,
       );
     } catch (e) {
       if (!mounted) return;
@@ -86,10 +90,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return Scaffold(
       body: Column(
         children: [
-          Expanded(
-            flex: 4,
-            child: _HeroPanel(photoUrl: heroPhoto),
-          ),
+          Expanded(flex: 4, child: _HeroPanel(photoUrl: heroPhoto)),
           Expanded(
             flex: 6,
             child: SafeArea(
@@ -113,19 +114,27 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               )
                             : const Icon(Icons.g_mobiledata, size: 26),
                         label: Text(
-                            _isSigningIn ? 'Signing in…' : 'Continue with Google'),
+                          _isSigningIn ? 'Signing in…' : 'Continue with Google',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Row(children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Text('or sign in with email',
-                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
-                      ),
-                      Expanded(child: Divider()),
-                    ]),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider()),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            'or sign in with email',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.stoneGrey,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider()),
+                      ],
+                    ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _email,
@@ -140,13 +149,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       obscureText: !_showPassword,
                       autofillHints: const [AutofillHints.password],
                       textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _isSigningIn ? null : _signInWithEmail(),
+                      onSubmitted: (_) =>
+                          _isSigningIn ? null : _signInWithEmail(),
                       decoration: InputDecoration(
                         labelText: 'Password',
                         suffixIcon: IconButton(
-                          tooltip: _showPassword ? 'Hide password' : 'Show password',
-                          icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
-                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                          tooltip: _showPassword
+                              ? 'Hide password'
+                              : 'Show password',
+                          icon: Icon(
+                            _showPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
                         ),
                       ),
                     ),
@@ -162,11 +179,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       alignment: WrapAlignment.center,
                       children: [
                         TextButton(
-                          onPressed: () => openExternal(context, SiteLinks.signIn),
+                          onPressed: () =>
+                              openExternal(context, SiteLinks.signIn),
                           child: const Text('Forgot password?'),
                         ),
                         TextButton(
-                          onPressed: () => openExternal(context, SiteLinks.register),
+                          onPressed: () =>
+                              openExternal(context, SiteLinks.register),
                           child: const Text('New? Create an account'),
                         ),
                       ],
@@ -178,20 +197,33 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       children: [
                         const Text(
                           'By continuing you agree to our ',
-                          style: TextStyle(fontSize: 12, color: AppColors.stoneGrey),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.stoneGrey,
+                          ),
                         ),
                         _InlineLink(
                           label: 'Terms of Use',
                           onTap: () => openExternal(context, SiteLinks.terms),
                         ),
-                        const Text(' and ',
-                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
+                        const Text(
+                          ' and ',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.stoneGrey,
+                          ),
+                        ),
                         _InlineLink(
                           label: 'Privacy Policy',
                           onTap: () => openExternal(context, SiteLinks.privacy),
                         ),
-                        const Text('.',
-                            style: TextStyle(fontSize: 12, color: AppColors.stoneGrey)),
+                        const Text(
+                          '.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.stoneGrey,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -199,12 +231,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       onPressed: _isSigningIn
                           ? null
                           : () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const PartnerEntryScreen(),
-                                ),
+                              MaterialPageRoute(
+                                builder: (_) => const PartnerEntryScreen(),
                               ),
+                            ),
                       child: const Text(
-                          'Are you a guide or tour operator? Partner with us'),
+                        'Are you a guide or tour operator? Partner with us',
+                      ),
                     ),
                   ],
                 ),
@@ -231,7 +264,7 @@ class _InlineLink extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 3),
           child: Text(
             label,
             style: const TextStyle(
@@ -297,9 +330,8 @@ class _HeroPanel extends StatelessWidget {
               children: [
                 Text(
                   'Journey in Bhutan',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                      ),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(color: Colors.white),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -329,9 +361,9 @@ class _FallbackBackdrop extends StatelessWidget {
           colors: [AppColors.himalayanGreenLight, AppColors.himalayanGreenDark],
         ),
       ),
-      child: const Center(
-        child: Icon(Icons.landscape_rounded, color: Colors.white54, size: 72),
-      ),
+      // The bundled Tiger's Nest photo, so the screen never shows a
+      // placeholder icon while the live photo loads or when it can't.
+      child: Image.asset('assets/images/tigers_nest.jpg', fit: BoxFit.cover),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../data/notifications_providers.dart';
 import '../domain/app_notification.dart';
+
 import 'package:chojay/core/utils/friendly_error.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -37,7 +38,8 @@ class NotificationsScreen extends ConsumerWidget {
             return const ComingSoon(
               icon: Icons.notifications_none_rounded,
               title: 'Nothing here yet',
-              message: 'Booking updates, messages, and approvals will show up here.',
+              message:
+                  'Booking updates, messages, and approvals will show up here.',
             );
           }
           return ListView.separated(
@@ -78,33 +80,37 @@ class _NotificationTile extends StatelessWidget {
       _ => (Icons.notifications_rounded, AppColors.stoneGrey),
     };
 
-    return Container(
-      color: notification.isRead ? null : AppColors.himalayanGreen.withValues(alpha: 0.04),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.12),
-          child: Icon(icon, color: color, size: 20),
-        ),
-        title: Text(
-          notification.title,
-          style: TextStyle(
-            fontWeight: notification.isRead ? FontWeight.w500 : FontWeight.w700,
-          ),
-        ),
-        subtitle: Text(notification.message, style: TextStyle(color: AppColors.stoneGrey)),
-        trailing: notification.isRead
-            ? null
-            : Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.goldText,
-                  shape: BoxShape.circle,
-                ),
-              ),
+    // tileColor, not a coloured box around the tile: that hid the tap ripple.
+    return ListTile(
+      onTap: onTap,
+      tileColor: notification.isRead
+          ? null
+          : AppColors.himalayanGreen.withValues(alpha: 0.04),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.12),
+        child: Icon(icon, color: color, size: 20),
       ),
+      title: Text(
+        notification.title,
+        style: TextStyle(
+          fontWeight: notification.isRead ? FontWeight.w500 : FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        notification.message,
+        style: TextStyle(color: AppColors.stoneGrey),
+      ),
+      trailing: notification.isRead
+          ? null
+          : Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                color: AppColors.goldText,
+                shape: BoxShape.circle,
+              ),
+            ),
     );
   }
 }
