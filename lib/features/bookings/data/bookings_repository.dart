@@ -1,4 +1,5 @@
 import '../../../core/config/supabase_client.dart';
+import '../../../core/utils/dates.dart';
 import '../domain/booking_request.dart';
 import '../domain/booking_review.dart';
 
@@ -35,7 +36,7 @@ class BookingsRepository {
       await supabase.from('notifications').insert({
         'user_id': operatorId,
         'title': 'New booking request',
-        'message': '${itineraryTitle ?? 'A trip'} · $date · '
+        'message': '${itineraryTitle ?? 'A trip'} · ${formatDate(travelStartDate)} · '
             '$travelerCount traveller${travelerCount == 1 ? '' : 's'}',
         'type': 'booking',
       });

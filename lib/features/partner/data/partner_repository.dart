@@ -1,4 +1,5 @@
 import '../../../core/config/supabase_client.dart';
+import '../../../core/utils/dates.dart';
 import '../domain/incoming_booking.dart';
 import '../domain/itinerary_application.dart';
 
@@ -209,7 +210,7 @@ class PartnerRepository {
         .select('id') as List;
     if (updated.isEmpty) throw StateError("The booking couldn't be updated.");
     final trip = booking.isDirect ? 'a trip' : '"${booking.itineraryTitle ?? 'a trip'}"';
-    final date = booking.travelStartDate.toIso8601String().split('T').first;
+    final date = formatDate(booking.travelStartDate);
     await supabase.from('notifications').insert([
       {
         'user_id': guide.profileId,
