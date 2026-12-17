@@ -55,36 +55,50 @@ class PartnerRepository {
   /// from their profile page on the website.
   Future<List<IncomingBooking>> fetchIncomingBookings() async {
     final userId = _currentUserId;
-    final rows = await supabase
-        .from('itinerary_bookings')
-        .select('*, itineraries(title)')
-        .eq('operator_id', userId)
-        .order('created_at', ascending: false);
-    final directRows = await supabase
-        .from('bookings')
-        .select('id, tourist_id, tourist_name, start_date, end_date, num_persons, status, message, created_at')
-        .eq('agency_id', userId)
-        .order('created_at', ascending: false);
+    // guide_id is needed so the card shows who is guiding (and "Change guide").
+    const directCols = 'id, tourist_id, tourist_name, start_date, end_date, num_persons, status, message, created_at, guide_id, '
+        'arrival_datetime, flight_number';
 
-    // Trips this person is the assigned guide on (RUN_THIS_9 for itinerary
-    // bookings; website bookings point to their guide listing).
-    var assignedRows = <Map<String, dynamic>>[];
-    try {
-      assignedRows = List<Map<String, dynamic>>.from(await supabase
+    // These don't depend on each other, so fetch them together.
+    Future<List<Map<String, dynamic>>> assignedTrips() async {
+      // Trips this person is the assigned guide on (RUN_THIS_9).
+      try {
+        return List<Map<String, dynamic>>.from(await supabase
+            .from('itinerary_bookings')
+            .select('*, itineraries(title)')
+            .eq('guide_id', userId)
+            .neq('operator_id', userId));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    Future<List<Map<String, dynamic>>> assignedDirectTrips() async {
+      // Website bookings point to the guide's listing, not their account.
+      final myListings = await supabase.from('guide_listings').select('id').eq('user_id', userId);
+      final listingIds = myListings.map((l) => l['id'] as String).toList();
+      if (listingIds.isEmpty) return [];
+      return List<Map<String, dynamic>>.from(
+          await supabase.from('bookings').select(directCols).inFilter('guide_id', listingIds));
+    }
+
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      supabase
           .from('itinerary_bookings')
           .select('*, itineraries(title)')
-          .eq('guide_id', userId)
-          .neq('operator_id', userId));
-    } catch (_) {}
-    final myListings = await supabase.from('guide_listings').select('id').eq('user_id', userId);
-    final listingIds = myListings.map((l) => l['id'] as String).toList();
-    var assignedDirect = <Map<String, dynamic>>[];
-    if (listingIds.isNotEmpty) {
-      assignedDirect = List<Map<String, dynamic>>.from(await supabase
+          .eq('operator_id', userId)
+          .order('created_at', ascending: false)
+          .then((r) => List<Map<String, dynamic>>.from(r)),
+      supabase
           .from('bookings')
-          .select('id, tourist_id, tourist_name, start_date, end_date, num_persons, status, message, created_at')
-          .inFilter('guide_id', listingIds));
-    }
+          .select(directCols)
+          .eq('agency_id', userId)
+          .order('created_at', ascending: false)
+          .then((r) => List<Map<String, dynamic>>.from(r)),
+      assignedTrips(),
+      assignedDirectTrips(),
+    ]);
+    final rows = results[0], directRows = results[1], assignedRows = results[2], assignedDirect = results[3];
 
     final bookings = [
       ...rows.map(IncomingBooking.fromJson),

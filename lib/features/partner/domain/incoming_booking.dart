@@ -18,6 +18,8 @@ class IncomingBooking {
     this.travelEndDate,
     this.guideId,
     this.assignedToMe = false,
+    this.arrivalAt,
+    this.flightNumber,
   });
 
   final String id;
@@ -44,6 +46,10 @@ class IncomingBooking {
   /// see it and message the traveller, but confirming is the operator's job.
   final bool assignedToMe;
 
+  /// Traveller's arrival time and flight (website bookings), if they added them.
+  final DateTime? arrivalAt;
+  final String? flightNumber;
+
   /// Still waiting for the operator to confirm or decline.
   bool get isAwaitingReply => status == 'requested' || status == 'pending';
 
@@ -63,6 +69,8 @@ class IncomingBooking {
       touristName: json['tourist_name'] as String?,
       isDirect: true,
       guideId: json['guide_id'] as String?,
+      arrivalAt: DateTime.tryParse(json['arrival_datetime'] as String? ?? ''),
+      flightNumber: json['flight_number'] as String?,
     );
   }
 
@@ -102,6 +110,8 @@ class IncomingBooking {
         travelEndDate: travelEndDate,
         guideId: guideId ?? this.guideId,
         assignedToMe: assignedToMe ?? this.assignedToMe,
+        arrivalAt: arrivalAt,
+        flightNumber: flightNumber,
       );
 
   IncomingBooking copyWithTouristName(String? name) => IncomingBooking(
@@ -120,6 +130,8 @@ class IncomingBooking {
         travelEndDate: travelEndDate,
         guideId: guideId,
         assignedToMe: assignedToMe,
+        arrivalAt: arrivalAt,
+        flightNumber: flightNumber,
       );
 
   IncomingBooking copyWithStatus(String newStatus) => IncomingBooking(
@@ -138,5 +150,7 @@ class IncomingBooking {
         travelEndDate: travelEndDate,
         guideId: guideId,
         assignedToMe: assignedToMe,
+        arrivalAt: arrivalAt,
+        flightNumber: flightNumber,
       );
 }

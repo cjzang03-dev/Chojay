@@ -255,6 +255,25 @@ class _IncomingBookingTileState extends ConsumerState<_IncomingBookingTile> {
                 );
               }),
             ],
+            if (booking.arrivalAt != null || (booking.flightNumber ?? '').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.flight_land_outlined, size: 16, color: AppColors.stoneGrey),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      [
+                        if (booking.arrivalAt != null) 'Arrives ${formatBhutanTime(booking.arrivalAt!)} (Bhutan time)',
+                        if ((booking.flightNumber ?? '').isNotEmpty) 'Flight ${booking.flightNumber}',
+                      ].join(' · '),
+                      style: TextStyle(color: AppColors.stoneGrey),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (booking.notes != null && booking.notes!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(booking.notes!, style: const TextStyle(fontStyle: FontStyle.italic)),

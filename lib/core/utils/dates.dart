@@ -33,3 +33,11 @@ String formatChatTime(DateTime time) {
   }
   return '${local.day} ${_months[local.month - 1]}';
 }
+
+/// "16 May 2027, 10:30" in Bhutan time (UTC+6, no daylight saving) — flight
+/// times are local at Paro, so everyone sees the same clock time.
+String formatBhutanTime(DateTime time) {
+  final b = time.toUtc().add(const Duration(hours: 6));
+  return '${b.day} ${_months[b.month - 1]} ${b.year}, '
+      '${b.hour.toString().padLeft(2, '0')}:${b.minute.toString().padLeft(2, '0')}';
+}
