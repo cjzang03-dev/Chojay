@@ -62,7 +62,7 @@ class FestivalsRow extends ConsumerWidget {
               AppSpacing.sm,
             ),
             child: Text(
-              "Next year's dates aren't announced yet. Open the calendar to see when each festival was last held.",
+              "Upcoming dates aren't announced yet. Open the calendar to see when each festival was last held.",
               style: TextStyle(
                 color: AppColors.stoneGrey,
                 fontSize: 13,

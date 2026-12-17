@@ -88,8 +88,8 @@ class _FestivalCalendarScreenState
                 const Padding(
                   padding: EdgeInsets.only(bottom: AppSpacing.md),
                   child: Text(
-                    "Next year's dates haven't been announced yet, so these are last year's. "
-                    'Most festivals fall around the same time each year.',
+                    "Upcoming dates haven't been announced yet, so these are the latest "
+                    'dates we have. Most festivals fall around the same time each year.',
                     style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
                   ),
                 ),
@@ -166,7 +166,7 @@ class _FestivalCalendarScreenState
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
                     lastYear
-                        ? '${formatDate(day)} (last year)'
+                        ? '${formatDate(day)} (already held)'
                         : formatDate(day),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
