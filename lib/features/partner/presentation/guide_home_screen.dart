@@ -72,7 +72,7 @@ class GuideHomeScreen extends ConsumerWidget {
                     for (final invite in invites) _InviteCard(invite: invite),
                     for (final link in mine) _OperatorCard(link: link),
                     // Not on a team and not waiting on one: join with a code.
-                    if (mine.isEmpty) const _JoinCard(),
+                    if (mine.isEmpty && invites.isEmpty) const _JoinCard(),
                   ],
                 );
               },
