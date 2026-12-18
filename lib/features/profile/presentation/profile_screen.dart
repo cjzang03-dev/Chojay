@@ -167,7 +167,7 @@ class ProfileScreen extends ConsumerWidget {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
-                  'Approve operators, payments and content on the website',
+                  'Approve operators and content on the website',
                 ),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 20),
                 onTap: () => openExternal(context, SiteLinks.admin),

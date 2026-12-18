@@ -73,11 +73,11 @@ class HowBookingWorksScreen extends StatelessWidget {
             number: 5,
             title: 'Pay',
             body: [
-              'You only pay after the operator confirms. Most trips are paid to the '
-                  'operator directly (bank transfer, Wise or PayPal); custom trips '
-                  'planned by our team are paid to Journey in Bhutan, and say so.',
-              'Only pay using the details shown with your booking. After paying, '
-                  'upload a screenshot — the person you paid confirms it.',
+              'You only pay after the operator confirms. You pay the operator '
+                  'directly: agree how (for example bank transfer, Wise or PayPal) '
+                  'and the account details with them in chat, so there\'s a record.',
+              'Keep your receipt and send the operator a copy in chat. Paying '
+                  'through Journey in Bhutan isn\'t available yet.',
             ],
           ),
           _Step(

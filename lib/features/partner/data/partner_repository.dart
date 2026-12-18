@@ -148,7 +148,7 @@ class PartnerRepository {
       'title': confirm ? 'Booking confirmed' : 'Booking declined',
       'message': confirm
           ? (booking.isDirect
-              ? 'Your booking is confirmed. Agree the final price and payment with the operator in Messages — their payment details are under My Bookings.'
+              ? 'Your booking is confirmed. Agree the final price and how to pay with the operator in Messages.'
               : 'Your booking for "$trip" has been confirmed. Message the operator to arrange payment and details.')
           : (booking.isDirect
               ? 'Your booking request was declined. Please try booking another operator.'
