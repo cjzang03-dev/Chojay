@@ -6,6 +6,7 @@ import '../../../core/widgets/coming_soon.dart';
 import '../../../core/widgets/error_state.dart';
 import '../data/operator_packages_providers.dart';
 import '../domain/operator_package.dart';
+import '../data/team_repository.dart';
 import 'package_editor_screen.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
 
@@ -14,14 +15,17 @@ import 'package:chojay/core/utils/friendly_error.dart';
 /// Mirrors the website's "Itinerary Proposals" tab: draft -> submit for
 /// admin review -> published, only editable while still a draft.
 class MyPackagesScreen extends ConsumerWidget {
-  const MyPackagesScreen({super.key});
+  const MyPackagesScreen({super.key, this.embedded = false});
+
+  /// Shown inside the Trips tab, which has its own title bar.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final packagesAsync = ref.watch(myPackagesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Packages')),
+      appBar: embedded ? null : AppBar(title: const Text('My Packages')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.of(context).push(
@@ -72,6 +76,7 @@ class MyPackagesScreen extends ConsumerWidget {
                 final package = packages[index];
                 return _PackageCard(
                   package: package,
+                  onDelete: () => _delete(context, ref, package),
                   onTap: () async {
                     await Navigator.of(context).push(
                       MaterialPageRoute(
@@ -91,11 +96,41 @@ class MyPackagesScreen extends ConsumerWidget {
   }
 }
 
+Future<void> _delete(BuildContext context, WidgetRef ref, OperatorPackage package) async {
+  final name = package.title.isEmpty ? 'this package' : '"${package.title}"';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Delete package?'),
+      content: Text('This deletes $name and its day-by-day plan. It can\'t be undone.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Delete', style: TextStyle(color: AppColors.errorRed)),
+        ),
+      ],
+    ),
+  );
+  final id = package.id;
+  if (ok != true || id == null) return;
+  try {
+    await ref.read(teamRepositoryProvider).deletePackage(id);
+    ref.invalidate(myPackagesProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted ${package.title.isEmpty ? 'package' : package.title}')));
+    }
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+  }
+}
+
 class _PackageCard extends StatelessWidget {
-  const _PackageCard({required this.package, required this.onTap});
+  const _PackageCard({required this.package, required this.onTap, required this.onDelete});
 
   final OperatorPackage package;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +160,19 @@ class _PackageCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Package options',
+                    icon: const Icon(Icons.more_vert_rounded, size: 20),
+                    onSelected: (v) => v == 'delete' ? onDelete() : onTap(),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Open')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: AppColors.errorRed))),
+                    ],
+                  ),
+                ],
+              ),
+              Row(
+                children: [
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

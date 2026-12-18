@@ -19,7 +19,10 @@ import 'package:chojay/core/utils/friendly_error.dart';
 /// picker list — this screen just shows each itinerary and this partner's
 /// current standing on it.
 class PartnerItinerariesScreen extends ConsumerWidget {
-  const PartnerItinerariesScreen({super.key});
+  const PartnerItinerariesScreen({super.key, this.embedded = false});
+
+  /// Shown inside the Trips tab, which has its own title bar.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,10 +30,12 @@ class PartnerItinerariesScreen extends ConsumerWidget {
     final applicationsAsync = ref.watch(myApplicationsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Itineraries'),
-        actions: [KeyedSubtree(key: AppTour.bellKey, child: const NotificationBell())],
-      ),
+      appBar: embedded
+          ? null
+          : AppBar(
+              title: const Text('Itineraries'),
+              actions: [KeyedSubtree(key: AppTour.bellKey, child: const NotificationBell())],
+            ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(publishedItinerariesProvider);

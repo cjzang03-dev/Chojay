@@ -178,10 +178,6 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             _VerificationCard(profile: profile),
           ],
-          if (profile?.userType == 'operator') ...[
-            const SizedBox(height: AppSpacing.sm),
-            _GuideCodeCard(code: profile!.agencyCode),
-          ],
           const SizedBox(height: AppSpacing.md),
           if (!isPartner) const ExchangeRateCard(),
           const SizedBox(height: AppSpacing.lg),
@@ -223,6 +219,21 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (isPartner && (profile?.fullName ?? '').trim().isNotEmpty) ...[
+                  const Divider(height: 1, indent: 56),
+                  _MenuRow(
+                    icon: Icons.public_rounded,
+                    label: 'Your public page',
+                    subtitle: 'See what travellers see',
+                    onTap: () {
+                      // Same address the website uses: the name, lower case, spaces as hyphens.
+                      final slug = profile!.fullName!.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '-');
+                      final path = profile.userType == 'operator' ? 'agency' : 'guide';
+                      launchUrl(Uri.parse('${SiteLinks.base}/$path/${Uri.encodeComponent(slug)}'),
+                          mode: LaunchMode.externalApplication);
+                    },
+                  ),
+                ],
                 if (!isPartner) ...[
                   const Divider(height: 1, indent: 56),
                   _MenuRow(
@@ -240,7 +251,7 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.handshake_outlined,
                   label: 'How booking works',
-                  subtitle: 'Requests, payment & refunds',
+                  subtitle: 'Requests, cancellations & refunds',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const HowBookingWorksScreen(),
@@ -403,45 +414,3 @@ class _VerificationCard extends StatelessWidget {
   }
 }
 
-/// Operators share this code with their guides, who enter it to join.
-class _GuideCodeCard extends StatelessWidget {
-  const _GuideCodeCard({required this.code});
-
-  final String? code;
-
-  @override
-  Widget build(BuildContext context) {
-    final has = code?.trim().isNotEmpty ?? false;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: const Icon(
-          Icons.group_add_outlined,
-          color: AppColors.himalayanGreen,
-        ),
-        title: Text(
-          has ? 'Guide code: ${code!.trim()}' : 'Guide code',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          has ? 'Your guides enter this code to join your team.' : 'Set one on the website dashboard so your guides can join your team.',
-        ),
-        trailing: has
-            ? IconButton(
-                tooltip: 'Copy code',
-                icon: const Icon(Icons.copy_rounded, size: 20),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: code!.trim()));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Guide code copied')),
-                    );
-                  }
-                },
-              )
-            : const Icon(Icons.open_in_new_rounded, size: 20),
-        onTap: has ? null : () => openExternal(context, SiteLinks.dashboard),
-      ),
-    );
-  }
-}
