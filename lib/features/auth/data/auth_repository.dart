@@ -141,12 +141,28 @@ class AuthRepository {
   }) async {
     final user = currentUser;
     if (user == null) return;
-    await supabase.from('profiles').update({
+    final saved = await supabase.from('profiles').update({
       'full_name': fullName,
       'phone': phone,
       'country': country,
       'bio': bio,
-    }).eq('id', user.id);
+    }).eq('id', user.id).select('user_type') as List;
+
+    // Operators and guides also have a public listing travellers see: keep
+    // its name and description in step (only those — not its approval).
+    final type = saved.isEmpty ? null : saved.first['user_type'];
+    if (type == 'operator') {
+      await supabase.from('agency_listings').update({
+        'full_name': fullName,
+        'description': bio,
+        'phone': phone,
+      }).eq('profile_id', user.id);
+    } else if (type == 'guide') {
+      await supabase.from('guide_listings').update({
+        'full_name': fullName,
+        'bio': bio,
+      }).eq('user_id', user.id);
+    }
   }
 
   /// For accounts created on the website with an email and password. New
