@@ -1,7 +1,6 @@
 import '../../../core/config/supabase_client.dart';
 import '../../../core/utils/dates.dart';
 import '../domain/incoming_booking.dart';
-import '../domain/itinerary_application.dart';
 
 /// A guide's link to an operator (agency_guides): pending until the
 /// operator accepts them under Dashboard → My Guides.
@@ -27,27 +26,6 @@ class PartnerRepository {
     final id = supabase.auth.currentUser?.id;
     if (id == null) throw StateError('Must be signed in.');
     return id;
-  }
-
-  /// All of this operator/guide's applications, any status, so their
-  /// dashboard can show pending/rejected as well as approved.
-  Future<List<ItineraryApplication>> fetchApplications() async {
-    final rows = await supabase
-        .from('itinerary_operators')
-        .select('*, itineraries(title, cover_photo_url)')
-        .eq('operator_id', _currentUserId)
-        .order('applied_at', ascending: false);
-    return rows.map(ItineraryApplication.fromJson).toList();
-  }
-
-  /// Applies to fulfill [itineraryId]. No-ops (via the unique constraint)
-  /// if already applied — surfaced as an error the UI ignores/refreshes on.
-  Future<void> applyToItinerary(String itineraryId) async {
-    await supabase.from('itinerary_operators').insert({
-      'itinerary_id': itineraryId,
-      'operator_id': _currentUserId,
-      'status': 'pending',
-    });
   }
 
   /// Booking requests travellers have sent this operator/guide, newest

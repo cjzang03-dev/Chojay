@@ -10,8 +10,8 @@ import '../data/team_repository.dart';
 import 'package_editor_screen.dart';
 import 'package:chojay/core/utils/friendly_error.dart';
 
-/// An operator's own authored itineraries ("packages") — distinct from
-/// [PartnerItinerariesScreen]'s "apply to an admin-curated itinerary" flow.
+/// An operator's own packages (the itineraries they write). Our curated
+/// itineraries are applied for from their public trip page instead.
 /// Mirrors the website's "Itinerary Proposals" tab: draft -> submit for
 /// admin review -> published, only editable while still a draft.
 class MyPackagesScreen extends ConsumerWidget {
@@ -60,9 +60,9 @@ class MyPackagesScreen extends ConsumerWidget {
                     child: ComingSoon(
                       icon: Icons.card_travel_rounded,
                       title: 'No packages yet',
-                      message: 'Design a day-by-day itinerary, set your '
-                          'price, and submit it for review. Once approved '
-                          'it goes live on the public itineraries page.',
+                      message: 'Design a day-by-day trip, set your price, '
+                          'and submit it for review. Once our team approves '
+                          'it, travellers can book it on your operator page.',
                     ),
                   ),
                 ],

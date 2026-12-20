@@ -42,7 +42,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
     }
     return [
       if (isOperator) ...[
-        tab('Trips', 'Our itineraries you can apply to run, and your own packages: add, edit or delete them.'),
+        tab('Packages', 'Your own packages: add new ones, edit them, or delete ones nobody has booked.'),
         tab('Bookings', 'Booking requests from travellers. Confirm or decline them and put a guide on each trip.'),
         tab('Guides', 'Your operator code, guides asking to join, and your team.'),
       ] else ...[
@@ -73,7 +73,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
     final isOperator =
         ref.watch(currentProfileProvider).valueOrNull?.userType == 'operator';
 
-    // Operator: Trips, Bookings, Guides. Guide (works through their
+    // Operator: Packages, Bookings, Guides. Guide (works through their
     // operator): Home, Calendar, Bookings. Then Chat and Profile for both.
     final bookingsTab = isOperator ? 1 : 2;
     final tabs = [
@@ -94,7 +94,7 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
         NavigationDestination(
           icon: Icon(Icons.card_travel_outlined),
           selectedIcon: Icon(Icons.card_travel),
-          label: 'Trips',
+          label: 'Packages',
         ),
         NavigationDestination(
           icon: Icon(Icons.assignment_outlined),
