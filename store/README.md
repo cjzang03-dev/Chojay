@@ -1,12 +1,14 @@
 # App icon
 
 - `app-icon-artwork.jpg`: the original artwork (the standing traveller).
+- `app-icon-1024.png`: the finished icon, 1024 x 1024.
+- `app-icon-adaptive-1024.png`: the same design with the traveller smaller,
+  for Android adaptive icons (phones crop the outer edges to a circle or
+  rounded shape, so the figure sits inside the central two thirds).
 - `play-store-icon-512.png`: the 512 x 512 icon to upload to Google Play.
 
-The launcher icons in `android/app/src/main/res/mipmap-*` were cut from the
-artwork with ImageMagick:
-
-- `ic_launcher.png` (square icon): `-crop 500x500+290+125`, sizes 48/72/96/144/192.
-- `ic_launcher_foreground.png` (adaptive icon, phones mask the edges):
-  `-crop 740x740+170+5`, sizes 108/162/216/324/432, on the
-  `ic_launcher_background` colour (#002639) in `values/colors.xml`.
+The traveller was cut out of the artwork and placed on a redrawn background
+(yellow, white band, orange) standing on a navy summit. Launcher icons in
+`android/app/src/main/res/mipmap-*` are these two files resized:
+`ic_launcher.png` from app-icon-1024 (48 to 192 px) and
+`ic_launcher_foreground.png` from app-icon-adaptive-1024 (108 to 432 px).
