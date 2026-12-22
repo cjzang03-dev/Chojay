@@ -163,11 +163,11 @@ class ProfileScreen extends ConsumerWidget {
                   color: AppColors.himalayanGreen,
                 ),
                 title: const Text(
-                  'Admin dashboard',
+                  'Full admin dashboard',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
-                  'Approve operators and content on the website',
+                  'On the website: itineraries, operators, festivals and more',
                 ),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 20),
                 onTap: () => openExternal(context, SiteLinks.admin),

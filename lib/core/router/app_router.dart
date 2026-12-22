@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_shell.dart';
 import '../../features/auth/data/auth_providers.dart';
 import '../../features/auth/presentation/mfa_challenge_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
@@ -56,6 +57,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const HomeShell(),
       ),
       GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminShell(),
+      ),
+      GoRoute(
         path: '/partner',
         builder: (context, state) => const PartnerDashboardShell(),
       ),
@@ -77,7 +82,11 @@ class _LoadingGate extends ConsumerWidget {
 
     profileAsync.when(
       data: (profile) {
-        final target = (profile?.isPartner ?? false) ? '/partner' : '/home';
+        final target = (profile?.isAdmin ?? false)
+            ? '/admin'
+            : (profile?.isPartner ?? false)
+                ? '/partner'
+                : '/home';
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (context.mounted) context.go(target);
         });
