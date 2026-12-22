@@ -73,7 +73,9 @@ begin
     (62, 'test itinerary',           'delete from public.itineraries where id = $3'),
     -- hide the test operator and guide from travellers (accounts are kept)
     (70, 'hide test operator',       'update public.agency_listings set status = ''pending'' where profile_id = any($1) and status <> ''pending'''),
-    (71, 'hide test guide',          'update public.guide_listings set status = ''pending'' where user_id = any($1) and status <> ''pending''');
+    (71, 'hide test guide',          'update public.guide_listings set status = ''pending'' where user_id = any($1) and status <> ''pending'''),
+    -- the Operators page lists verified profiles, so unverify the test operator and guide too
+    (72, 'unverify test operator and guide', 'update public.profiles set verification_status = ''pending'' where id = any($1) and user_type in (''operator'', ''guide'') and verification_status <> ''pending''');
 
   for procedure_sql in select sql from _steps order by ord loop
     begin
