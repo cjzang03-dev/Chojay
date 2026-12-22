@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabase_client.dart';
 
@@ -180,6 +181,12 @@ class TripRequest {
         notes: _str(j['notes']),
         createdAt: _date(j['created_at']),
       );
+}
+
+class OperatorChoice {
+  const OperatorChoice({required this.id, required this.name});
+  final String id;
+  final String name;
 }
 
 class FeedbackItem {
@@ -426,6 +433,46 @@ class AdminRepository {
     );
   }
 
+  /// Verified operators the admin can hand a request to.
+  Future<List<OperatorChoice>> fetchVerifiedOperators() async {
+    final rows = await supabase.rpc('get_verified_operators') as List;
+    return rows
+        .map((r) => OperatorChoice(id: r['id'] as String, name: _str(r['full_name']) ?? 'Operator'))
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// Hands the request to an operator: creates the booking (for the trip,
+  /// or a direct booking for a "plan my trip" request), closes the request
+  /// and notifies both sides. Returns the operator's name.
+  Future<String> assignOperator(
+    TripRequest r, {
+    required String operatorId,
+    required DateTime start,
+    DateTime? end,
+    required int people,
+    String? note,
+  }) async {
+    String day(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    try {
+      final res = await supabase.rpc('admin_assign_operator', params: {
+        'p_request_id': r.id,
+        'p_operator_id': operatorId,
+        'p_start_date': day(start),
+        'p_end_date': end == null ? null : day(end),
+        'p_people': people,
+        'p_note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+      });
+      return (res is Map ? res['operator'] as String? : null) ?? 'the operator';
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202') {
+        throw StateError("Assigning operators isn't switched on yet. Run the latest SQL (RUN_THIS_16) in Supabase.");
+      }
+      throw StateError(e.message);
+    }
+  }
+
   /// Marks a request as being worked on, so it's clear someone has it.
   Future<void> markInProgress(TripRequest r) async {
     await supabase
@@ -457,6 +504,8 @@ final pendingApplicationsProvider = FutureProvider.autoDispose<List<PendingAppli
     (ref) => ref.watch(adminRepositoryProvider).fetchPendingApplications());
 final openRequestsProvider =
     FutureProvider.autoDispose<List<TripRequest>>((ref) => ref.watch(adminRepositoryProvider).fetchOpenRequests());
+final verifiedOperatorsProvider = FutureProvider.autoDispose<List<OperatorChoice>>(
+    (ref) => ref.watch(adminRepositoryProvider).fetchVerifiedOperators());
 final adminFeedbackProvider =
     FutureProvider.autoDispose<List<FeedbackItem>>((ref) => ref.watch(adminRepositoryProvider).fetchFeedback());
 final adminContactProvider =

@@ -27,7 +27,7 @@ class AdminRequestsScreen extends ConsumerWidget {
           children: [
             const Text(
               'Travellers asking us to plan a trip, or wanting an itinerary that has no operator yet. '
-              'Message them, then build their package on the website or decline.',
+              'Message them if you need details, then assign the right operator or decline.',
               style: TextStyle(color: AppColors.stoneGrey, height: 1.4),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -85,6 +85,19 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
     }
   }
 
+  Future<void> _assign() async {
+    final r = widget.request;
+    final operatorName = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _AssignSheet(request: r),
+    );
+    if (operatorName == null || !mounted) return;
+    adminSnack(context, 'Sent to $operatorName. They and ${r.touristName} have been notified.');
+    refreshAdmin(ref);
+  }
+
   Future<void> _decline() async {
     final r = widget.request;
     if (!await adminConfirm(context,
@@ -139,6 +152,12 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
             AdminActions(children: [
               FilledButton.icon(
                 style: adminPrimary(),
+                onPressed: _busy ? null : _assign,
+                icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+                label: const Text('Assign operator'),
+              ),
+              OutlinedButton.icon(
+                style: adminSecondary(),
                 onPressed: _busy ? null : _message,
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Message'),
@@ -153,6 +172,183 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
                 ),
               OutlinedButton(style: adminSecondary(), onPressed: _busy ? null : _decline, child: const Text('Decline')),
             ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pick the operator, dates and group size, then hand the request over.
+class _AssignSheet extends ConsumerStatefulWidget {
+  const _AssignSheet({required this.request});
+  final TripRequest request;
+  @override
+  ConsumerState<_AssignSheet> createState() => _AssignSheetState();
+}
+
+class _AssignSheetState extends ConsumerState<_AssignSheet> {
+  String? _operatorId;
+  DateTime? _start;
+  DateTime? _end;
+  late int _people = (widget.request.groupSize ?? 1).clamp(1, 50);
+  final _note = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  bool get _custom => widget.request.itineraryId == null;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick({required bool start}) async {
+    final today = DateTime.now();
+    final first = start ? DateTime(today.year, today.month, today.day) : (_start ?? today);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: (start ? _start : _end) ?? first,
+      firstDate: first,
+      lastDate: DateTime(today.year + 3),
+    );
+    if (picked == null) return;
+    setState(() {
+      _error = null;
+      if (start) {
+        _start = picked;
+        if (_end != null && _end!.isBefore(picked)) _end = null;
+      } else {
+        _end = picked;
+      }
+    });
+  }
+
+  Future<void> _submit(List<OperatorChoice> ops) async {
+    if (_operatorId == null || _start == null) {
+      setState(() => _error = 'Choose an operator and a start date.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final name = await ref.read(adminRepositoryProvider).assignOperator(
+            widget.request,
+            operatorId: _operatorId!,
+            start: _start!,
+            end: _custom ? _end : null,
+            people: _people,
+            note: _note.text,
+          );
+      if (mounted) Navigator.of(context).pop(name);
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.request;
+    final opsAsync = ref.watch(verifiedOperatorsProvider);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: AppSpacing.md,
+        right: AppSpacing.md,
+        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Assign an operator', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('${r.title} · ${r.touristName}', style: const TextStyle(color: AppColors.stoneGrey)),
+            if (r.preferredDates != null)
+              Text('They asked for: ${r.preferredDates}', style: const TextStyle(color: AppColors.stoneGrey)),
+            const SizedBox(height: AppSpacing.md),
+            opsAsync.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (e, _) => Text(friendlyError(e), style: const TextStyle(color: AppColors.errorRed)),
+              data: (ops) => ops.isEmpty
+                  ? const Text('There are no verified operators yet.', style: TextStyle(color: AppColors.errorRed))
+                  : DropdownButtonFormField<String>(
+                      initialValue: _operatorId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Operator'),
+                      items: [for (final o in ops) DropdownMenuItem(value: o.id, child: Text(o.name, overflow: TextOverflow.ellipsis))],
+                      onChanged: _saving ? null : (v) => setState(() {
+                        _operatorId = v;
+                        _error = null;
+                      }),
+                    ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: adminSecondary(),
+                    onPressed: _saving ? null : () => _pick(start: true),
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(_start == null ? 'Start date' : formatDate(_start!)),
+                  ),
+                ),
+                if (_custom) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: adminSecondary(),
+                      onPressed: _saving || _start == null ? null : () => _pick(start: false),
+                      icon: const Icon(Icons.event_available_outlined, size: 18),
+                      label: Text(_end == null ? 'End date' : formatDate(_end!)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                const Expanded(child: Text('People', style: TextStyle(fontWeight: FontWeight.w600))),
+                IconButton(
+                  tooltip: 'Fewer people',
+                  onPressed: _saving || _people <= 1 ? null : () => setState(() => _people--),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text('$_people', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                IconButton(
+                  tooltip: 'More people',
+                  onPressed: _saving || _people >= 50 ? null : () => setState(() => _people++),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+            TextField(
+              controller: _note,
+              enabled: !_saving,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Note for the operator (optional)'),
+            ),
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: AppColors.errorRed)),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            const Text(
+              'The operator gets a booking request to confirm or decline, and the traveller is told who their operator is.',
+              style: TextStyle(color: AppColors.stoneGrey, fontSize: 12.5),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton(
+              onPressed: _saving ? null : () => _submit(opsAsync.valueOrNull ?? const []),
+              child: Text(_saving ? 'Assigning...' : 'Assign operator'),
+            ),
           ],
         ),
       ),
