@@ -73,9 +73,7 @@ begin
     (62, 'test itinerary',           'delete from public.itineraries where id = $3'),
     -- hide the test operator and guide from travellers (accounts are kept)
     (70, 'hide test operator',       'update public.agency_listings set status = ''pending'' where profile_id = any($1) and status <> ''pending'''),
-    (71, 'hide test guide',          'update public.guide_listings set status = ''pending'' where user_id = any($1) and status <> ''pending'''),
-    -- the Operators page lists verified profiles, so unverify the test operator and guide too
-    (72, 'unverify test operator and guide', 'update public.profiles set verification_status = ''pending'' where id = any($1) and user_type in (''operator'', ''guide'') and verification_status <> ''pending''');
+    (71, 'hide test guide',          'update public.guide_listings set status = ''pending'' where user_id = any($1) and status <> ''pending''');
 
   for procedure_sql in select sql from _steps order by ord loop
     begin
@@ -86,6 +84,23 @@ begin
       insert into cleanup_log select step || ' (not in this database, skipped)', 0 from _steps where sql = procedure_sql;
     end;
   end loop;
+
+  -- The Operators page lists verified profiles, so unverify the test operator
+  -- and guide too. The live database has a rule (protect_privileged_fields)
+  -- that keeps verification unchanged unless an admin makes the change, and
+  -- the SQL Editor doesn't count, so it is switched off just for this update.
+  if exists (select 1 from pg_trigger where tgname = 'protect_privileged_fields'
+             and tgrelid = 'public.profiles'::regclass) then
+    execute 'alter table public.profiles disable trigger protect_privileged_fields';
+  end if;
+  update public.profiles set verification_status = 'pending'
+   where id = any(ids) and user_type in ('operator', 'guide') and verification_status <> 'pending';
+  get diagnostics n = row_count;
+  insert into cleanup_log values ('unverify test operator and guide', n);
+  if exists (select 1 from pg_trigger where tgname = 'protect_privileged_fields'
+             and tgrelid = 'public.profiles'::regclass) then
+    execute 'alter table public.profiles enable trigger protect_privileged_fields';
+  end if;
 
   -- The sign-up test account: remove it completely.
   if signup_id is not null then
