@@ -11,8 +11,17 @@ A one-file music studio for singers and songwriters. It runs in the browser and 
 
 **Or offline:** download the `song-studio` folder and open `index.html` in Chrome, Edge, Safari or Firefox. Allow microphone access when asked.
 
-## Easy mode
-Song Studio opens in Easy mode: four steps on one screen.
+## Song Maker
+Song Studio opens in Song Maker, the quickest way to get music for a song:
+1. Type or paste your lyrics. Leave an empty line between parts. Words you write twice become the chorus, or name parts yourself with `[Verse]`, `[Chorus]`, `[Bridge]`.
+2. Pick a feeling: Happy, Sad, Love song, Party, Chill, Rap / Trap, Worship, Powerful, or Pick for me.
+3. Tap **Make my music**. It builds an intro, your verses and choruses, and an outro, with chords, drums and bass sized to your lyrics. Your words show line by line while it plays.
+4. Use **Try another version**, **Lower/Higher** and **Slower/Faster** until it fits, then record your voice (or add a voice memo) and download an MP3.
+
+**Simple editor** and **Full studio** are there when you want to change chords or drums yourself.
+
+## Easy mode (Simple editor)
+Four steps on one screen.
 1. **Choose a vibe** (Pop, Afrobeats, Trap, R&B, Gospel, Reggaeton, Lo-fi, Acoustic). It plays straight away; use Lower/Higher to fit your voice and Slower/Faster for speed.
 2. **Write your lyrics** for the verse and chorus, with the chords shown.
 3. **Sing and record** with one big button, with optional autotune.

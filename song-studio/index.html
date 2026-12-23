@@ -243,6 +243,50 @@ body.ezmode .easy{display:block;padding-bottom:calc(120px + env(safe-area-inset-
 .ez-lyric{max-height:72px;overflow:auto;white-space:pre-wrap;font-size:.92rem;line-height:1.4;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
 .ez-lyric.empty{color:var(--muted);font-style:italic}
 @media (max-width:600px){.ez-step{grid-template-columns:1fr}.ez-prow{grid-template-columns:auto auto 1fr}.ez-lyric{grid-column:1/-1;max-height:56px}}
+
+/* song maker: lyrics + feeling -> full song, one screen */
+.maker{display:none}
+body.mkmode .shell{display:none}
+body.mkmode .maker{display:block;padding-bottom:40px}
+.mk-wrap{max-width:820px;margin:0 auto;padding-inline:16px}
+.mk-top{background:var(--panel);border-bottom:1px solid var(--line)}
+.mk-toprow{display:flex;align-items:center;gap:10px;padding-block:10px;flex-wrap:wrap}
+.mk-toprow .brandname{flex:1;font:800 1.25rem var(--display)}
+.mk-hero{padding:26px 0 6px}
+.mk-hero h1{font:800 clamp(1.7rem,4.5vw,2.5rem)/1.1 var(--display);margin:0 0 8px}
+.mk-hero p{margin:0;color:var(--muted);font-size:1.02rem}
+.mk-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.mk-card h2{font:700 1.25rem var(--display);margin:0;display:flex;align-items:center;gap:10px}
+.mk-card h2 .n{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 1rem/32px var(--display);text-align:center;flex:none}
+.mk-title{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;font-size:1.05rem}
+.mk-lyrics{min-height:260px;resize:vertical;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:12px;font-size:1.02rem;line-height:1.55}
+.moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.mood{border:2px solid var(--line);border-radius:10px;background:var(--panel2);padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.mood b{font:700 1.08rem var(--display)}
+.mood span{font-size:.82rem;color:var(--muted)}
+.mood:hover{border-color:var(--muted)}
+.mood.on{border-color:var(--accent);background:var(--accent-soft)}
+.mk-go{height:64px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font:800 1.3rem var(--display);margin-top:18px;width:100%}
+.mk-go:hover{filter:brightness(1.1)}
+.mk-player{position:relative;z-index:20;background:var(--titlebar);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.mk-kara{min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center}
+.mk-kara .meta{font:700 .8rem var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.mk-kara .meta b{color:var(--accent);font-size:1rem}
+.mk-kara .line{font:800 clamp(1.3rem,4vw,2rem)/1.2 var(--display)}
+.mk-kara .next{color:var(--muted);font-size:1.05rem}
+.mk-ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.mk-play{height:52px;padding:0 26px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font:800 1.1rem var(--display)}
+.mk-ctl .grp{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.mk-ctl .grp b{font:700 .85rem var(--mono);min-width:64px;text-align:center}
+.mk-parts{display:flex;flex-direction:column;gap:8px}
+.mk-part{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2)}
+.mk-part.live{border-color:var(--accent);background:var(--accent-soft)}
+.mk-part .ly{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-part .chs{display:flex;flex-wrap:wrap;gap:6px}
+.mk-next{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mk-more{color:var(--muted);font-size:.92rem}
+@media (min-width:700px) and (min-height:700px){.mk-player{position:sticky;top:8px}}
+@media (max-width:600px){.mk-part{grid-template-columns:1fr}}
 /* toolbar: title on the left, controls on the right, one line on laptops */
 @media (min-width:761px){.top .wrap{flex-wrap:nowrap}.brand{flex:0 1 230px}.transport{flex:1 1 auto;justify-content:flex-end}}
 @media (min-width:980px){.transport{flex-wrap:nowrap}.brand{min-width:90px}}
@@ -460,12 +504,80 @@ body.nomic .nomic-flex.nomic-only{display:flex!important}
 </style>
 </head>
 <body>
+<div class="maker" id="maker">
+  <header class="mk-top"><div class="mk-wrap mk-toprow">
+    <span class="mark" aria-hidden="true"></span><span class="brandname">Song Maker</span>
+    <button class="btn" data-songs title="Open or start another song">My songs</button>
+    <button class="btn" id="mkNew" title="Start a new song">New song</button>
+  </div></header>
+  <div class="mk-wrap">
+    <div class="mk-hero">
+      <h1>Make music for your song</h1>
+      <p>Type your lyrics, choose how it should feel, and tap <b>Make my music</b>. The app writes the chords, drums and bass for you, and shows your words while it plays.</p>
+    </div>
+    <section class="mk-card">
+      <h2><span class="n">1</span>Your lyrics</h2>
+      <input class="mk-title" id="mkTitle" placeholder="Song name" aria-label="Song name" maxlength="80">
+      <textarea class="mk-lyrics" id="mkText" aria-label="Your lyrics" placeholder="Type or paste your lyrics here.
+
+Leave an empty line between parts.
+If you write the chorus more than once, the app knows it is the chorus.
+
+You can also write the part names yourself, like this:
+[Verse]
+...
+[Chorus]
+..."></textarea>
+      <p class="hint">No lyrics yet? You can still make the music and write the words later.</p>
+    </section>
+    <section class="mk-card">
+      <h2><span class="n">2</span>How should it feel?</h2>
+      <div class="moods" id="mkMoods"></div>
+    </section>
+    <button class="mk-go" id="mkGo">🎵 Make my music</button>
+
+    <section class="mk-card" id="mkResult" hidden>
+      <div class="mk-player">
+        <div class="mk-kara"><div class="meta" id="mkMeta">Ready</div><div class="line" id="mkLine">Press Play</div><div class="next" id="mkNextLine"></div></div>
+        <div class="mk-ctl">
+          <button class="mk-play" id="mkPlay">▶ Play</button>
+          <button class="btn" id="mkAgain" title="Same feeling, different chords and sounds">↻ Try another version</button>
+        </div>
+        <div class="mk-ctl">
+          <div class="grp"><span class="hint">Key</span><button class="btn small" id="mkLower">Lower</button><b id="mkKey">C</b><button class="btn small" id="mkHigher">Higher</button></div>
+          <div class="grp"><span class="hint">Speed</span><button class="btn small" id="mkSlower">Slower</button><b id="mkBpm">90</b><button class="btn small" id="mkFaster">Faster</button></div>
+        </div>
+      </div>
+      <h2>Your song</h2>
+      <p class="hint" id="mkSum"></p>
+      <div class="mk-parts" id="mkParts"></div>
+      <h2><span class="n">3</span>Sing on it</h2>
+      <div class="mk-next">
+        <button class="ez-rec needs-mic" id="mkRec">● Record my voice</button>
+        <label class="chk needs-mic"><input type="checkbox" id="mkAuto"> Autotune my voice</label>
+        <button class="ez-rec nomic-only" data-memo>+ Add a voice memo</button>
+      </div>
+      <p class="hint needs-mic">Put on headphones. You hear four clicks, then the music starts. Press the button again to stop.</p>
+      <p class="hint nomic-only">Press Play, record yourself singing along with your phone's voice memo app, then add the recording here.</p>
+      <div id="mkTakes" class="panel"></div>
+      <h2><span class="n">4</span>Save it</h2>
+      <div class="mk-next">
+        <button class="btn primary" id="mkMp3">Download MP3</button>
+        <button class="btn" id="mkInst">Download music only</button>
+        <span class="hint" id="mkSaveStatus"></span>
+      </div>
+      <p class="mk-more">Want to change chords or drums yourself? <button class="btn small" id="mkEasy">Simple editor</button> <button class="btn small" id="mkFull">Full studio</button></p>
+    </section>
+  </div>
+</div>
+
 <div class="easy" id="easy">
   <header class="ez-top"><div class="ez-wrap ez-toprow">
     <span class="mark" aria-hidden="true"></span>
     <input id="ezTitle" class="title" aria-label="Song title" maxlength="80">
     <button class="btn" data-songs title="Open or start another song">My songs</button>
     <button class="btn" data-undo title="Undo (Ctrl+Z)">Undo</button>
+    <button class="btn" id="ezMaker" title="Make music from your lyrics in one tap">Song Maker</button>
     <button class="btn" id="ezFull" title="All the tools: piano roll, playlist, mixer">Open full studio</button>
   </div></header>
   <div class="ez-wrap ez-steps">
@@ -1564,7 +1676,7 @@ async function record() {
   if (T.recording) { stop(); return; }
   if (T.playing) stop();
   ensureCtx();
-  if (!(await ensureMic())) { if (isEasy()) toast('The microphone is blocked. See the note under Record.'); else { switchTab('vocals'); toast('The microphone is blocked. See the Vocals tab.'); } return; }
+  if (!(await ensureMic())) { if (isEasy() || isMaker()) toast('The microphone is blocked. Allow it in your browser, or add a voice memo instead.'); else { switchTab('vocals'); toast('The microphone is blocked. See the Vocals tab.'); } return; }
   M.chunks = []; M.capturing = true;
   play({record: true});
 }
@@ -1577,6 +1689,7 @@ function updateTransportUI() {
   $('#dRec').classList.toggle('on', T.recording); $('#dRecTxt').textContent = T.recording ? 'Stop recording' : 'Record'; $('#dLoop').setAttribute('aria-pressed', S.loop); $('#dClick').setAttribute('aria-pressed', S.click);
   $('#ezPlay').textContent = T.playing && !T.recording ? '❚❚ Pause' : '▶ Play song';
   $('#ezRec').textContent = T.recording ? '■ Stop recording' : '● Record'; $('#ezRec').classList.toggle('on', T.recording);
+  $('#mkPlay').textContent = T.playing && !T.recording ? '■ Stop' : '▶ Play'; if (!T.playing && isMaker()) mkIdle(); $('#mkRec').textContent = T.recording ? '■ Stop recording' : '● Record my voice'; $('#mkRec').classList.toggle('on', T.recording);
 }
 
 /* ---------- now-playing view ---------- */
@@ -1643,6 +1756,7 @@ function frame() {
   if (T.last) {
     $('#clock').textContent = fmt(T.last.step * stepDur() + (ctx.currentTime - T.last.time));
     const f = T.last.step + Math.min(1.5, (ctx.currentTime - T.last.time) / stepDur());
+    if (isMaker()) mkLive(T.last.step);
     const ph = $('#plHead'); if (ph) ph.style.left = (PL_LAB + f / 16 * S.zoom) + 'px';
     const dh = $('#dHead'); if (dh) dh.style.left = (DH_LAB + f / 16 * S.zoom) + 'px';
     $('#dTime').textContent = fmtDaw(T.last.step * stepDur() + (ctx.currentTime - T.last.time)); dawTick(f);
@@ -1805,8 +1919,8 @@ function switchTab(t) {
   try { localStorage.setItem(STORE + '.tab', t); } catch (e) {}
 }
 function setStudio(on) {
-  if (isEasy()) { document.body.classList.remove('ezmode'); renderAll(); }
-  try { localStorage.setItem(STORE + '.view', 'full'); } catch (e) {}
+  if (isEasy() || isMaker()) { document.body.classList.remove('ezmode', 'mkmode'); renderAll(); }
+  try { localStorage.setItem(STORE + '.view', 'full'); localStorage.setItem(STORE + '.view2', 'full'); } catch (e) {}
   document.body.classList.toggle('studio', on);
   if (on) enterDaw(); else { leaveDaw(); switchTab(lastTab); }
 }
@@ -1814,7 +1928,7 @@ const STUDIO_MIN = 980;
 const wideEnough = () => window.innerWidth >= STUDIO_MIN;
 function setFull() { if (T.playing) stop(); setStudio(wideEnough()); }
 let rzT = 0;
-window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!isEasy() && wideEnough() !== isStudio()) setStudio(wideEnough()); }, 200); });
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!isEasy() && !isMaker() && wideEnough() !== isStudio()) setStudio(wideEnough()); }, 200); });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]') && isStudio()) closeWindow(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && isStudio()) closeWindow(); });
 
@@ -2604,11 +2718,12 @@ const VIBES = [
   {id: 'acoustic', name: 'Acoustic / Rock', desc: 'Guitars and live drums', bpm: 118, tonic: 7, mode: 'major', kit: 'Rock', ci: 'guitar', cr: 'strum', bi: 'synth', bp: 'eighths', verse: [0,4,5,3], chorus: [3,0,4,4]}
 ];
 const isEasy = () => document.body.classList.contains('ezmode');
+const isMaker = () => document.body.classList.contains('mkmode');
 function setEasy() {
   if (T.playing) stop();
   leaveDaw();
-  document.body.classList.remove('studio'); document.body.classList.add('ezmode');
-  try { localStorage.setItem(STORE + '.view', 'easy'); } catch (e) {}
+  document.body.classList.remove('studio', 'mkmode'); document.body.classList.add('ezmode');
+  try { localStorage.setItem(STORE + '.view', 'easy'); localStorage.setItem(STORE + '.view2', 'easy'); } catch (e) {}
   sel = -1; cursorBar = 0; renderEasy(); window.scrollTo(0, 0);
 }
 $('#easyBtn').onclick = setEasy;
@@ -2629,8 +2744,9 @@ function renderEasy() {
   $('#ezVoice').value = S.mix.vocals; $('#ezMusic').value = S.mix.music == null ? 1 : S.mix.music; $('#ezEcho').value = S.mix.reverb;
   renderEasyTakes(); showIdle(); updateTransportUI();
 }
-function renderEasyTakes() {
-  const el = $('#ezTakes'); if (!el) return;
+function renderEasyTakes() { ['#ezTakes', '#mkTakes'].forEach(id => renderTakeList($(id))); }
+function renderTakeList(el) {
+  if (!el) return;
   if (!takes.length) { el.innerHTML = '<p class="empty">Your recordings will show up here.</p>'; return; }
   el.innerHTML = takes.map(tk => '<div class="ez-take" data-take="' + tk.id + '"><span class="nm">' + esc(tk.name) + ' <span class="hint">· ' + fmt(tk.buffer.duration) + '</span></span>' +
     '<label class="chk"><input type="checkbox" data-ez="use"' + (tk.muted ? '' : ' checked') + '> Use in song</label>' +
@@ -2665,7 +2781,7 @@ $('#ezRec').onclick = () => { if (!T.recording) { sel = -1; cursorBar = 0; } rec
 $('#ezAuto').onchange = e => { S.autoTuneNew = e.target.checked; $('#ezAutoStyle').disabled = !e.target.checked; save(); renderVocalSettings(); };
 $('#ezAutoStyle').onchange = e => { S.autoTuneStyle = e.target.value; save(); };
 $('#ezFile').onchange = e => { const dt = new DataTransfer(); if (e.target.files[0]) { dt.items.add(e.target.files[0]); $('#fileIn').files = dt.files; $('#fileIn').dispatchEvent(new Event('change')); } e.target.value = ''; };
-$('#ezTakes').addEventListener('change', e => {
+['#ezTakes', '#mkTakes'].forEach(id => $(id).addEventListener('change', e => {
   const div = e.target.closest('[data-take]'), f = e.target.dataset.ez; if (!div || !f) return;
   const tk = takes.find(t => t.id === div.dataset.take);
   if (f === 'use') { tk.muted = !e.target.checked; DB.meta(tk); renderTakes(); }
@@ -2673,20 +2789,241 @@ $('#ezTakes').addEventListener('change', e => {
     if (e.target.checked) { const st = TUNE_PRESETS[S.autoTuneStyle] ? S.autoTuneStyle : 'pop'; tk.tune = {...TUNE_PRESETS[st], on: true, preset: st, chromatic: false}; retune(tk); }
     else { if (tk.tune) tk.tune.on = false; untune(tk); }
   }
-});
-$('#ezTakes').addEventListener('click', e => {
+}));
+['#ezTakes', '#mkTakes'].forEach(id => $(id).addEventListener('click', e => {
   const b = e.target.closest('[data-ez="del"]'); if (!b) return;
   const tk = takes.find(t => t.id === b.closest('[data-take]').dataset.take);
   confirmBtn(b, 'Tap again to delete', () => { takes = takes.filter(t => t !== tk); DB.del(tk.id); renderTakes(); });
-});
+}));
 ['ezVoice', 'ezMusic', 'ezEcho'].forEach(id => $('#' + id).oninput = e => { const k = {ezVoice: 'vocals', ezMusic: 'music', ezEcho: 'reverb'}[id]; S.mix[k] = +e.target.value; applyMix(); save(); });
 $('#ezSave').onclick = e => exportSong(true, e.target, $('#ezSaveStatus'));
 $('#ezSaveInst').onclick = e => exportSong(false, e.target, $('#ezSaveStatus'));
 
+/* ---------- song maker: lyrics + feeling -> a whole song ---------- */
+// Each feeling has a few versions; "Try another version" steps through them.
+// Chord numbers are scale steps (0 = home chord). Fields not given come from the vibe.
+const MOODS = [
+  {id: 'happy', name: 'Happy', desc: 'Bright, feel-good pop', vers: [
+    {vibe: 'pop', verse: [0,4,5,3], chorus: [3,0,4,5], bridge: [5,3,0,4]},
+    {vibe: 'acoustic', verse: [0,3,0,4], chorus: [3,4,0,5], bridge: [1,4,0,5]},
+    {vibe: 'afro', verse: [0,5,1,4], chorus: [3,4,0,5], bridge: [5,3,1,4]}]},
+  {id: 'sad', name: 'Sad', desc: 'Emotional and heartfelt', vers: [
+    {vibe: 'rnb', mode: 'minor', tonic: 9, ci: 'piano', cr: 'hold', verse: [0,5,2,6], chorus: [5,2,6,0], bridge: [3,0,5,6]},
+    {vibe: 'lofi', bpm: 74, verse: [5,3,0,4], chorus: [3,4,2,5], bridge: [1,4,0,5]},
+    {vibe: 'rnb', mode: 'minor', tonic: 4, ci: 'piano', cr: 'arp', verse: [0,3,5,4], chorus: [3,5,6,0], bridge: [5,6,2,4]}]},
+  {id: 'love', name: 'Love song', desc: 'Warm and romantic', vers: [
+    {vibe: 'rnb', verse: [0,5,3,4], chorus: [3,4,2,5], bridge: [1,4,0,5]},
+    {vibe: 'acoustic', bpm: 84, kit: 'Ballad', cr: 'strum', bp: 'root', verse: [0,2,5,3], chorus: [3,4,0,5], bridge: [5,3,0,4]},
+    {vibe: 'pop', bpm: 88, ci: 'rhodes', cr: 'halves', verse: [3,0,4,5], chorus: [0,4,5,3], bridge: [1,4,0,0]}]},
+  {id: 'party', name: 'Party', desc: 'Made for dancing', vers: [
+    {vibe: 'afro'},
+    {vibe: 'reggaeton'},
+    {vibe: 'pop', bpm: 122, kit: 'Dance', mode: 'minor', tonic: 9, ci: 'pad', cr: 'offbeat', bp: 'eighths', verse: [0,5,2,6], chorus: [5,6,0,0], bridge: [3,4,5,6]}]},
+  {id: 'chill', name: 'Chill', desc: 'Relaxed and dreamy', vers: [
+    {vibe: 'lofi'},
+    {vibe: 'lofi', mode: 'minor', tonic: 2, verse: [0,3,6,2], chorus: [5,6,0,3], bridge: [3,4,0,0]},
+    {vibe: 'rnb', kit: 'Lo-fi', bpm: 84, swing: 25, verse: [1,4,0,5], chorus: [3,4,2,5], bridge: [5,1,4,0]}]},
+  {id: 'hard', name: 'Rap / Trap', desc: 'Dark, heavy 808s', vers: [
+    {vibe: 'trap'},
+    {vibe: 'trap', tonic: 5, ci: 'piano', cr: 'quarters', verse: [0,0,5,6], chorus: [0,6,5,4], bridge: [3,3,0,0]},
+    {vibe: 'trap', kit: 'Hip-hop', bpm: 90, ci: 'rhodes', cr: 'hold', bi: 'synth', bp: 'bounce', swing: 20, verse: [0,3,6,5], chorus: [0,5,3,4], bridge: [5,6,0,0]}]},
+  {id: 'worship', name: 'Worship', desc: 'Uplifting, full of hope', vers: [
+    {vibe: 'gospel'},
+    {vibe: 'gospel', ci: 'piano', cr: 'hold', verse: [0,3,5,4], chorus: [3,0,4,5], bridge: [5,3,0,4]},
+    {vibe: 'pop', bpm: 72, kit: 'Ballad', ci: 'pad', cr: 'hold', bp: 'root', verse: [0,4,5,3], chorus: [3,0,4,5], bridge: [1,4,0,0]}]},
+  {id: 'rock', name: 'Powerful', desc: 'Big guitars and drums', vers: [
+    {vibe: 'acoustic'},
+    {vibe: 'acoustic', mode: 'minor', tonic: 4, verse: [0,5,2,6], chorus: [5,2,6,0], bridge: [3,4,5,6]},
+    {vibe: 'pop', bpm: 128, kit: 'Rock', ci: 'guitar', cr: 'quarters', bp: 'eighths', verse: [0,4,5,3], chorus: [3,4,0,0], bridge: [5,3,4,4]}]},
+  {id: 'any', name: 'Pick for me', desc: 'Surprise me', vers: []}
+];
+const LABELS = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Bridge', 'Outro'];
+const HEAD_RE = /^[\[(]?\s*(intro|verse|pre[- ]?chorus|chorus|hook|refrain|bridge|outro)\s*\d*\s*[\])]?\s*:?\s*$/i;
+const normLabel = w => { w = w.toLowerCase(); return /pre/.test(w) ? 'Pre-chorus' : /chorus|hook|refrain/.test(w) ? 'Chorus' : w[0].toUpperCase() + w.slice(1); };
+const normText = lines => lines.join(' ').toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim();
+
+// split lyrics into parts: empty lines and [Part] headers start a new part
+function parseLyrics(txt) {
+  const blocks = []; let cur = null;
+  for (const raw of (txt || '').split('\n')) {
+    const l = raw.trim(), m = l.match(HEAD_RE);
+    if (m) { cur = {label: normLabel(m[1]), lines: [], given: true}; blocks.push(cur); continue; }
+    if (!l) { if (cur && cur.lines.length) cur = null; continue; }
+    if (!cur) { cur = {label: null, lines: []}; blocks.push(cur); }
+    cur.lines.push(l);
+  }
+  // a header with no words repeats the last part with that name ("[Chorus]" again)
+  blocks.forEach((b, i) => { if (b.given && !b.lines.length) { const prev = blocks.slice(0, i).reverse().find(x => x.label === b.label && x.lines.length); if (prev) b.lines = prev.lines.slice(); } });
+  const out = blocks.filter(b => b.lines.length || b.label === 'Intro' || b.label === 'Outro');
+  if (!out.some(b => !b.label)) return out;
+  // words that come back are the chorus
+  const count = {}; out.forEach(b => { const k = normText(b.lines); count[k] = (count[k] || 0) + 1; });
+  const hasChorus = out.some(b => b.label === 'Chorus') || Object.values(count).some(n => n > 1);
+  let k = 0;
+  out.forEach(b => {
+    if (b.label) return;
+    if (count[normText(b.lines)] > 1) b.label = 'Chorus';
+    else if (hasChorus) b.label = 'Verse';
+    else b.label = out.length === 1 ? 'Verse' : (k++ % 2 ? 'Chorus' : 'Verse');
+  });
+  return out;
+}
+// the song as text with part names, so the lyrics box always matches the song
+function songText() {
+  const parts = [];
+  S.arr.map(secById).filter(Boolean).forEach(x => {
+    if (!x.lyrics || !x.lyrics.trim()) return;
+    const name = x.name.replace(/\s+\d+$/, '');
+    parts.push('[' + name + ']\n' + x.lyrics.trim());
+  });
+  return parts.join('\n\n');
+}
+const lightGrid = g => ({K: g.K, S: g.S, C: g.C, H: g.H.split('').map((c, i) => i % 4 === 0 && c === 'x' ? 'x' : '.').join(''), O: '................'});
+const toBars = lines => Math.min(16, Math.max(4, Math.ceil(Math.max(lines, 2) * 2 / 4) * 4));
+
+function makeSong(opts = {}) {
+  if (T.playing) stop();
+  const mk = S.mk = Object.assign({mood: 'happy', ver: 0, key: 0, speed: 0}, S.mk || {});
+  if (opts.mood) { mk.mood = opts.mood; mk.ver = 0; }
+  let mood = MOODS.find(m => m.id === mk.mood) || MOODS[0];
+  if (mood.id === 'any') { const pool = MOODS.filter(m => m.vers.length); mood = pool[Math.floor(Math.random() * pool.length)]; mk.picked = mood.id; } else delete mk.picked;
+  const v0 = mood.vers[mk.ver % mood.vers.length], base = VIBES.find(x => x.id === v0.vibe), v = Object.assign({}, base, v0);
+  if (!v.bridge) v.bridge = v.mode === 'minor' ? [5,6,3,4] : [3,4,5,4];
+  const mode = v.mode, prog = d => d.map(x => chordFrom(x, mode));
+  const P = {Verse: v.verse, 'Pre-chorus': v.bridge.slice(0, 2).concat([4, 4]), Chorus: v.chorus, Bridge: v.bridge, Intro: v.chorus, Outro: v.chorus};
+  Object.assign(S, {bpm: Math.max(50, Math.min(200, v.bpm + mk.speed)), tonic: ((v.tonic + mk.key) % 12 + 12) % 12, mode, swing: v.swing || 0, kit: v.kit, grid: {...KITS[v.kit]},
+    chordInst: v.ci, chordRhythm: v.cr, bassInst: v.bi, bassPattern: v.bp, vibe: v.id, loop: false});
+  if (opts.title != null) S.title = opts.title || S.title;
+  const blocks = opts.blocks || parseLyrics(opts.text != null ? opts.text : songText());
+  if (!blocks.some(b => b.lines.length)) blocks.splice(0, blocks.length, {label: 'Verse', lines: []}, {label: 'Chorus', lines: []}, {label: 'Verse', lines: []}, {label: 'Chorus', lines: []});
+  mk.blocks = blocks.map(b => ({label: b.label, lines: b.lines}));
+  // one part per different set of words; the same chorus words share one part
+  const secs = [], byKey = {}, num = {};
+  const mkSec = (label, lines, bars) => {
+    const full = KITS[v.kit], chords = Array.from({length: bars}, (_, i) => P[label][i % 4]);
+    const sec = {id: uid(), name: label, drums: true, bass: true, chords: prog(chords), lyrics: lines.join('\n'), notes: {}, kit: v.kit,
+      grid: label === 'Chorus' ? {...full} : lightGrid(full)};
+    if (label === 'Verse' || label === 'Pre-chorus') sec.fill = true;
+    if (label === 'Chorus') { sec.crash = true; sec.whoosh = true; }
+    if (label === 'Bridge') { sec.fill = true; sec.whoosh = true; }
+    if (label === 'Intro' || label === 'Outro') { sec.drums = label === 'Intro' && v.kit === 'Dance'; sec.bass = false; }
+    secs.push(sec); return sec;
+  };
+  const arr = [], arrB = [];
+  if (blocks[0].label !== 'Intro') { arr.push(mkSec('Intro', [], 4).id); arrB.push(-1); }
+  for (const [bi, b] of blocks.entries()) {
+    const key = b.label + '|' + normText(b.lines);
+    arrB.push(bi);
+    if (b.label === 'Chorus' && byKey[key]) { arr.push(byKey[key].id); continue; }
+    const sec = mkSec(b.label, b.lines, b.lines.length ? toBars(b.lines.length) : (b.label === 'Intro' || b.label === 'Outro' ? 4 : 8));
+    num[b.label] = (num[b.label] || 0) + 1; byKey[key] = sec; arr.push(sec.id);
+  }
+  if (blocks[blocks.length - 1].label !== 'Outro') { arr.push(mkSec('Outro', [], 4).id); arrB.push(-1); }
+  mk.arrB = arrB;
+  // number parts that repeat with new words: Verse 1, Verse 2
+  const seenN = {}; secs.forEach(x => { if (num[x.name] > 1) { seenN[x.name] = (seenN[x.name] || 0) + 1; x.name += ' ' + seenN[x.name]; } });
+  S.sections = secs; S.arr = arr; delete S.mkDraft;
+  sel = -1; cursorBar = 0; save(); applyMix(); renderMaker();
+  if (takes.length && !opts.quiet) toast('Your recordings were made with the old music, so they may not line up.');
+  if (opts.play !== false) play();
+}
+
+function renderMaker() {
+  if (!isMaker()) return;
+  const mk = S.mk;
+  if (document.activeElement !== $('#mkText')) $('#mkText').value = S.mkDraft != null ? S.mkDraft : songText();
+  if (document.activeElement !== $('#mkTitle')) $('#mkTitle').value = /^Untitled song/.test(S.title) ? '' : S.title;
+  const cur = mk ? mk.mood : '';
+  $('#mkMoods').innerHTML = MOODS.map(m => '<button class="mood' + (cur === m.id ? ' on' : '') + '" data-mood="' + m.id + '" aria-pressed="' + (cur === m.id) + '"><b>' + m.name + '</b><span>' + m.desc + '</span></button>').join('');
+  $('#mkGo').textContent = mk ? '🎵 Make my music again' : '🎵 Make my music';
+  $('#mkResult').hidden = !mk;
+  if (!mk) return;
+  $('#mkKey').textContent = NOTES[S.tonic] + (S.mode === 'minor' ? 'm' : ''); $('#mkBpm').textContent = S.bpm + ' BPM';
+  const md = MOODS.find(m => m.id === (mk.picked || mk.mood)) || MOODS[0];
+  const bars = S.arr.reduce((a, id) => a + ((secById(id) || {chords: []}).chords.length), 0);
+  $('#mkSum').textContent = md.name + ' · version ' + (mk.ver % Math.max(1, md.vers.length) + 1) + ' of ' + md.vers.length + ' · ' + fmt(bars * 16 * stepDur()).replace(/\.\d$/, '') + ' long. Not the right part name? Change it and the music follows.';
+  const arrB = mk.arrB && mk.arrB.length === S.arr.length && mk.blocks ? mk.arrB : null;
+  $('#mkParts').innerHTML = S.arr.map((id, ai) => {
+    const x = secById(id); if (!x) return '';
+    const bi = arrB ? arrB[ai] : -1;
+    const sel = bi >= 0 ? '<select class="sel" data-mkb="' + bi + '" aria-label="Part name">' + LABELS.map(l => '<option' + (x.name.replace(/\s+\d+$/, '') === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : '<b>' + esc(x.name) + '</b>';
+    return '<div class="mk-part" data-ai="' + ai + '"><div>' + sel + '</div><div><div class="chs">' + x.chords.slice(0, 4).map(c => '<span class="chip">' + chordName(c) + '</span>').join('') + (x.chords.length > 4 ? '<span class="hint">× ' + (x.chords.length / 4) + '</span>' : '') + '</div>' +
+      '<div class="ly">' + (x.lyrics ? esc(x.lyrics.split('\n')[0]) + (x.lyrics.includes('\n') ? ' …' : '') : '<i>music only</i>') + '</div></div></div>';
+  }).join('');
+  $('#mkAuto').checked = !!S.autoTuneNew;
+  renderTakeList($('#mkTakes'));
+  mkIdle();
+}
+// the line to sing now and the next one, from the bar that is playing
+function lyricAt(bi) {
+  const b = TL[bi]; if (!b) return {line: '', next: ''};
+  const lines = (b.sec.lyrics || '').split('\n').map(l => l.trim()).filter(Boolean), bars = b.sec.chords.length;
+  if (!lines.length) { const nb = TL.slice(bi + 1).find(x => x.ai !== b.ai); const nl = nb && (nb.sec.lyrics || '').split('\n').find(l => l.trim()); return {line: '♪', next: nl ? 'Next: ' + nl.trim() : ''}; }
+  const i = Math.min(lines.length - 1, Math.floor(b.ci * lines.length / bars));
+  let next = lines[i + 1];
+  if (next == null) { const nb = TL.slice(bi + 1).find(x => x.ai !== b.ai); const nl = nb && (nb.sec.lyrics || '').split('\n').find(l => l.trim()); next = nl ? nl.trim() : ''; }
+  return {line: lines[i], next};
+}
+let mkShown = -1;
+function mkLive(step) {
+  const bi = Math.floor(step / 16); if (bi === mkShown) return; mkShown = bi;
+  const b = TL[bi]; if (!b) return;
+  const {line, next} = lyricAt(bi);
+  $('#mkMeta').innerHTML = esc(b.sec.name) + ' · chord <b>' + chordName(b.chord) + '</b>';
+  $('#mkLine').textContent = line; $('#mkNextLine').textContent = next;
+  document.querySelectorAll('.mk-part').forEach(el => el.classList.toggle('live', +el.dataset.ai === b.ai));
+}
+function mkIdle() {
+  mkShown = -1;
+  if (!$('#mkLine') || T.playing) return;
+  $('#mkMeta').textContent = 'Ready'; $('#mkLine').textContent = 'Press Play and sing along'; $('#mkNextLine').textContent = 'Your words show here, line by line';
+  document.querySelectorAll('.mk-part.live').forEach(el => el.classList.remove('live'));
+}
+function setMaker() {
+  if (T.playing) stop();
+  leaveDaw();
+  document.body.classList.remove('studio', 'ezmode'); document.body.classList.add('mkmode');
+  try { localStorage.setItem(STORE + '.view2', 'make'); } catch (e) {}
+  sel = -1; cursorBar = 0; renderMaker(); window.scrollTo(0, 0);
+}
+$('#mkMoods').onclick = e => {
+  const b = e.target.closest('[data-mood]'); if (!b) return;
+  S.mk = Object.assign({ver: 0, key: 0, speed: 0}, S.mk || {}, {mood: b.dataset.mood, ver: 0});
+  document.querySelectorAll('.mood').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  save();
+};
+$('#mkGo').onclick = () => {
+  if (!S.mk) S.mk = {mood: 'happy', ver: 0, key: 0, speed: 0};
+  makeSong({text: $('#mkText').value, title: $('#mkTitle').value.trim()});
+  $('#mkResult').scrollIntoView({behavior: 'smooth', block: 'start'});
+};
+$('#mkText').oninput = e => { S.mkDraft = e.target.value; save(); };
+$('#mkTitle').oninput = e => { S.title = e.target.value.trim() || 'Untitled song'; save(); };
+$('#mkPlay').onclick = () => { if (T.recording) return; if (T.playing) { stop(); return; } sel = -1; cursorBar = 0; S.loop = false; play(); };
+$('#mkAgain').onclick = () => { S.mk.ver++; S.mk.key = 0; S.mk.speed = 0; makeSong({blocks: S.mk.blocks, quiet: true}); };
+function mkAdjust(fn) { const was = T.playing && !T.recording; if (was) stop(); fn(); save(); applyMix(); renderMaker(); if (was) play(); }
+$('#mkLower').onclick = () => mkAdjust(() => { S.tonic = (S.tonic + 11) % 12; S.mk.key--; });
+$('#mkHigher').onclick = () => mkAdjust(() => { S.tonic = (S.tonic + 1) % 12; S.mk.key++; });
+$('#mkSlower').onclick = () => mkAdjust(() => { S.bpm = Math.max(50, S.bpm - 5); S.mk.speed -= 5; });
+$('#mkFaster').onclick = () => mkAdjust(() => { S.bpm = Math.min(200, S.bpm + 5); S.mk.speed += 5; });
+$('#mkParts').addEventListener('change', e => {
+  const s = e.target.closest('[data-mkb]'); if (!s) return;
+  const blocks = S.mk.blocks.map(b => ({...b})); blocks[+s.dataset.mkb].label = s.value;
+  makeSong({blocks, quiet: true, play: false}); toast('Part changed. Press Play to hear it.');
+});
+$('#mkRec').onclick = () => { if (!T.recording) { sel = -1; cursorBar = 0; S.loop = false; } record(); };
+$('#mkAuto').onchange = e => { S.autoTuneNew = e.target.checked; if (!TUNE_PRESETS[S.autoTuneStyle]) S.autoTuneStyle = 'pop'; save(); renderVocalSettings(); };
+$('#mkMp3').onclick = e => exportSong(true, e.target, $('#mkSaveStatus'), 'mp3');
+$('#mkInst').onclick = e => exportSong(false, e.target, $('#mkSaveStatus'), 'mp3');
+$('#mkEasy').onclick = setEasy;
+$('#mkFull').onclick = setFull;
+$('#ezMaker').onclick = setMaker;
+$('#mkNew').onclick = () => { newSong(); delete S.mk; S.mkDraft = ''; save(); renderMaker(); };
+
 /* ---------- my songs ---------- */
 const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
 function loadSongObj(id) { try { const raw = localStorage.getItem(STORE + '.song.' + id); if (raw) return Object.assign(defaultSong(), JSON.parse(raw), {id}); } catch (e) {} return null; }
-function refreshViews() { renderAll(); applyMix(); if (isStudio()) renderDaw(); if (isEasy()) renderEasy(); }
+function refreshViews() { renderAll(); applyMix(); if (isStudio()) renderDaw(); if (isEasy()) renderEasy(); if (isMaker()) renderMaker(); }
 function afterSongChange() {
   normalize(); sel = -1; cursorBar = 0; rollSecId = ''; curInst = 'drums'; hist = []; fut = [];
   restoring = true; saveNow(); restoring = false; takes = []; loadTakes(); refreshViews(); closeSongs(); setTimeout(warmSounds, 50);
@@ -3063,10 +3400,10 @@ window.__studio = {renderSong, wav, retune, detectPitch, get takes() { return ta
 /* ---------- boot ---------- */
 document.body.classList.toggle('nomic', !micOK());
 renderAll();
-let view = 'easy';
-try { view = localStorage.getItem(STORE + '.view') || 'easy'; } catch (e) {}
-if (view === 'easy') setEasy(); else setFull();
-if (!isEasy() && !isStudio()) try { const t = localStorage.getItem(STORE + '.tab'); if (t && document.querySelector('[data-panel="' + t + '"]')) switchTab(t); } catch (e) {}
+let view = 'make';
+try { view = localStorage.getItem(STORE + '.view2') || 'make'; } catch (e) {}
+if (view === 'make') setMaker(); else if (view === 'easy') setEasy(); else setFull();
+if (!isEasy() && !isMaker() && !isStudio()) try { const t = localStorage.getItem(STORE + '.tab'); if (t && document.querySelector('[data-panel="' + t + '"]')) switchTab(t); } catch (e) {}
 loadTakes();
 requestAnimationFrame(frame);
 updateUndoUI();
