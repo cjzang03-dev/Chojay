@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/links.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../auth/data/auth_providers.dart';
+import '../../auth/presentation/confirm_sign_out.dart';
 
 /// Account deletion and data requests go to the support inbox named in the
 /// website's Privacy Policy and Delete Your Account page, which also lets
@@ -102,7 +102,7 @@ class PrivacyAccountScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () => confirmSignOut(context, ref),
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Sign out'),
           ),

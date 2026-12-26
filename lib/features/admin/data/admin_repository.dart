@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +22,14 @@ String? _embeddedName(dynamic embed, [String key = 'full_name']) {
 }
 
 /// An operator or guide (or traveller) waiting for their ID to be checked.
+/// One side of an ID document, held in memory only.
+class IdDocumentFile {
+  const IdDocumentFile({required this.label, required this.bytes, required this.isPdf});
+  final String label;
+  final Uint8List bytes;
+  final bool isPdf;
+}
+
 class PendingPerson {
   const PendingPerson({
     required this.id,
@@ -263,14 +273,24 @@ class AdminRepository {
         .toList();
   }
 
-  /// Short-lived links to view the documents (they're in a private bucket).
-  Future<List<String>> documentLinks(PendingPerson p) async {
-    final links = <String>[];
-    for (final path in [p.documentPath, p.documentBackPath]) {
+  /// The document files themselves (front, then back if there is one),
+  /// downloaded into memory so they open inside the app. Nothing is saved
+  /// on the phone and no link to the private bucket is ever opened.
+  Future<List<IdDocumentFile>> documentFiles(PendingPerson p) async {
+    final files = <IdDocumentFile>[];
+    final paths = [p.documentPath, p.documentBackPath];
+    for (var i = 0; i < paths.length; i++) {
+      final path = paths[i];
       if (path == null) continue;
-      links.add(await supabase.storage.from('verification-documents').createSignedUrl(path, 600));
+      final bytes = await supabase.storage.from('verification-documents').download(path);
+      files.add(IdDocumentFile(
+        label: p.documentBackPath == null ? 'Document' : (i == 0 ? 'Front side' : 'Back side'),
+        bytes: bytes,
+        isPdf: path.toLowerCase().endsWith('.pdf') ||
+            (bytes.length > 4 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46),
+      ));
     }
-    return links;
+    return files;
   }
 
   /// Approves their ID and puts their public listing live. Returns a warning

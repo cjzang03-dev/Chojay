@@ -7,6 +7,7 @@ import '../../../core/config/links.dart';
 import '../../../core/config/supabase_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../auth/presentation/confirm_sign_out.dart';
 import '../../auth/domain/profile.dart';
 import '../../currency/presentation/exchange_rate_card.dart';
 import '../../notifications/presentation/notifications_screen.dart';
@@ -63,6 +64,9 @@ class ProfileScreen extends ConsumerWidget {
     final whatsApp = ref.watch(supportWhatsAppProvider).valueOrNull;
     // Operators and guides use this tab too; don't talk to them as travellers.
     final isPartner = profile?.isPartner ?? false;
+    // The admin runs the service: traveller guides, "contact us" and
+    // feedback-to-ourselves don't apply to them.
+    final isAdmin = profile?.isAdmin ?? false;
 
     // profiles.full_name/photo_url (editable in-app) win once set; Google's
     // own metadata is just the fallback for a brand-new profile.
@@ -179,7 +183,7 @@ class ProfileScreen extends ConsumerWidget {
             _VerificationCard(profile: profile),
           ],
           const SizedBox(height: AppSpacing.md),
-          if (!isPartner) const ExchangeRateCard(),
+          if (!isPartner && !isAdmin) const ExchangeRateCard(),
           const SizedBox(height: AppSpacing.lg),
           const Text(
             'ACCOUNT & PREFERENCES',
@@ -197,8 +201,8 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.person_outline_rounded,
                   label: 'Personal information',
-                  subtitle: isPartner
-                      ? 'Your account details'
+                  subtitle: isPartner || isAdmin
+                      ? 'Your name and photo shown in chats'
                       : 'Your traveller details',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -210,7 +214,9 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifications',
-                  subtitle: isPartner
+                  subtitle: isAdmin
+                      ? 'New sign-ups, requests and feedback'
+                      : isPartner
                       ? 'Bookings and updates from our team'
                       : 'Booking updates and news',
                   onTap: () => Navigator.of(context).push(
@@ -219,7 +225,9 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (isPartner && (profile?.fullName ?? '').trim().isNotEmpty) ...[
+                if (isPartner &&
+                    !isAdmin &&
+                    (profile?.fullName ?? '').trim().isNotEmpty) ...[
                   const Divider(height: 1, indent: 56),
                   _MenuRow(
                     icon: Icons.public_rounded,
@@ -227,14 +235,23 @@ class ProfileScreen extends ConsumerWidget {
                     subtitle: 'See what travellers see',
                     onTap: () {
                       // Same address the website uses: the name, lower case, spaces as hyphens.
-                      final slug = profile!.fullName!.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '-');
-                      final path = profile.userType == 'operator' ? 'agency' : 'guide';
-                      launchUrl(Uri.parse('${SiteLinks.base}/$path/${Uri.encodeComponent(slug)}'),
-                          mode: LaunchMode.externalApplication);
+                      final slug = profile!.fullName!
+                          .trim()
+                          .toLowerCase()
+                          .replaceAll(RegExp(r'\s+'), '-');
+                      final path = profile.userType == 'operator'
+                          ? 'agency'
+                          : 'guide';
+                      launchUrl(
+                        Uri.parse(
+                          '${SiteLinks.base}/$path/${Uri.encodeComponent(slug)}',
+                        ),
+                        mode: LaunchMode.externalApplication,
+                      );
                     },
                   ),
                 ],
-                if (!isPartner) ...[
+                if (!isPartner && !isAdmin) ...[
                   const Divider(height: 1, indent: 56),
                   _MenuRow(
                     icon: Icons.assignment_outlined,
@@ -247,17 +264,19 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                const Divider(height: 1, indent: 56),
-                _MenuRow(
-                  icon: Icons.handshake_outlined,
-                  label: 'How booking works',
-                  subtitle: 'Requests, cancellations & refunds',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const HowBookingWorksScreen(),
+                if (!isAdmin) ...[
+                  const Divider(height: 1, indent: 56),
+                  _MenuRow(
+                    icon: Icons.handshake_outlined,
+                    label: 'How booking works',
+                    subtitle: 'Requests, cancellations & refunds',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const HowBookingWorksScreen(),
+                      ),
                     ),
                   ),
-                ),
+                ],
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.help_outline_rounded,
@@ -266,26 +285,28 @@ class ProfileScreen extends ConsumerWidget {
                   onTap: () =>
                       ref.read(appTourRequestProvider.notifier).state++,
                 ),
-                const Divider(height: 1, indent: 56),
-                _MenuRow(
-                  icon: Icons.support_agent_rounded,
-                  label: 'Contact us',
-                  subtitle: whatsApp != null
-                      ? 'WhatsApp our team'
-                      : 'Email our team',
-                  onTap: () => _contactUs(context, whatsApp),
-                ),
-                const Divider(height: 1, indent: 56),
-                _MenuRow(
-                  icon: Icons.rate_review_outlined,
-                  label: 'Send feedback',
-                  subtitle: 'Tell us what to improve',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SendFeedbackScreen(),
+                if (!isAdmin) ...[
+                  const Divider(height: 1, indent: 56),
+                  _MenuRow(
+                    icon: Icons.support_agent_rounded,
+                    label: 'Contact us',
+                    subtitle: whatsApp != null
+                        ? 'WhatsApp our team'
+                        : 'Email our team',
+                    onTap: () => _contactUs(context, whatsApp),
+                  ),
+                  const Divider(height: 1, indent: 56),
+                  _MenuRow(
+                    icon: Icons.rate_review_outlined,
+                    label: 'Send feedback',
+                    subtitle: 'Tell us what to improve',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SendFeedbackScreen(),
+                      ),
                     ),
                   ),
-                ),
+                ],
                 const Divider(height: 1, indent: 56),
                 _MenuRow(
                   icon: Icons.shield_outlined,
@@ -302,7 +323,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () => confirmSignOut(context, ref),
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Sign out'),
           ),
@@ -413,4 +434,3 @@ class _VerificationCard extends StatelessWidget {
     );
   }
 }
-

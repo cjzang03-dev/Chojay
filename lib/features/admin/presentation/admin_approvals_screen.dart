@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../itineraries/presentation/itinerary_detail_screen.dart';
 import '../data/admin_repository.dart';
+import 'admin_document_viewer.dart';
 import 'admin_widgets.dart';
 
 /// Everything waiting for an admin decision: people to verify, packages
@@ -138,14 +138,17 @@ class _PersonCardState extends ConsumerState<_PersonCard> {
   Future<void> _viewDocuments() async {
     setState(() => _busy = true);
     try {
-      final links = await ref.read(adminRepositoryProvider).documentLinks(widget.person);
+      final files = await ref.read(adminRepositoryProvider).documentFiles(widget.person);
       if (!mounted) return;
-      if (links.isEmpty) {
+      if (files.isEmpty) {
         adminSnack(context, 'No document uploaded yet.');
       } else {
-        for (final l in links) {
-          await openExternal(context, l);
-        }
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => AdminDocumentViewer(
+            title: '${widget.person.name} · ${widget.person.documentLabel}',
+            files: files,
+          ),
+        ));
       }
     } catch (e) {
       if (mounted) adminSnack(context, friendlyError(e));
@@ -351,13 +354,16 @@ class _ApplicationCardState extends ConsumerState<_ApplicationCard> {
 
   Future<void> _decide(bool approve) async {
     final a = widget.app;
-    if (!approve &&
-        !await adminConfirm(context,
+    final ok = approve
+        ? await adminConfirm(context,
+            title: 'Approve ${a.operatorName}?',
+            body: 'Travellers will be able to choose them for "${a.itineraryTitle}". They are told.',
+            action: 'Approve')
+        : await adminConfirm(context,
             title: 'Decline ${a.operatorName}?',
             body: 'They won\'t be able to run "${a.itineraryTitle}". They are told.',
-            action: 'Decline')) {
-      return;
-    }
+            action: 'Decline');
+    if (!ok) return;
     setState(() => _busy = true);
     try {
       await ref.read(adminRepositoryProvider).decideApplication(a, approve: approve);
