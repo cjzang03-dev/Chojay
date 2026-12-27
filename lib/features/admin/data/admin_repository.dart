@@ -22,6 +22,14 @@ String? _embeddedName(dynamic embed, [String key = 'full_name']) {
 }
 
 /// An operator or guide (or traveller) waiting for their ID to be checked.
+bool _looksLikePdf(Uint8List b) {
+  final end = b.length < 1024 ? b.length - 4 : 1020;
+  for (var i = 0; i < end; i++) {
+    if (b[i] == 0x25 && b[i + 1] == 0x50 && b[i + 2] == 0x44 && b[i + 3] == 0x46 && b[i + 4] == 0x2D) return true;
+  }
+  return false;
+}
+
 /// One side of an ID document, held in memory only.
 class IdDocumentFile {
   const IdDocumentFile({required this.label, required this.bytes, required this.isPdf});
@@ -286,8 +294,8 @@ class AdminRepository {
       files.add(IdDocumentFile(
         label: p.documentBackPath == null ? 'Document' : (i == 0 ? 'Front side' : 'Back side'),
         bytes: bytes,
-        isPdf: path.toLowerCase().endsWith('.pdf') ||
-            (bytes.length > 4 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46),
+        // Decide by the file's contents, not its name: a PDF has "%PDF-" near the start.
+        isPdf: _looksLikePdf(bytes),
       ));
     }
     return files;
