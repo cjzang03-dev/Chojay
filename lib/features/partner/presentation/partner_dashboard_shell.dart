@@ -63,6 +63,14 @@ class _PartnerDashboardShellState extends ConsumerState<PartnerDashboardShell> {
     // First time someone reaches the main screens: walk them through the icons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // A phone notification tapped while the app was closed: replay it so
+      // the listener in build() switches tab.
+      final pending = ref.read(notificationDestinationProvider);
+      if (pending != null) {
+        final notifier = ref.read(notificationDestinationProvider.notifier);
+        notifier.state = null;
+        notifier.state = pending;
+      }
       final isOperator = ref.read(currentProfileProvider).valueOrNull?.userType == 'operator';
       AppTour.showOnce(context, _tourSteps(isOperator));
     });

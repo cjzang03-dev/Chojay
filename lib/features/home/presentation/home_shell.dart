@@ -60,9 +60,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.initState();
     // First time someone reaches the main screens: walk them through the icons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppTour.showOnce(context, _tourSteps);
+      if (!mounted) return;
+      _openPendingDestination();
+      AppTour.showOnce(context, _tourSteps);
     });
   }
+  /// A phone notification tapped while the app was closed sets its
+  /// destination before this screen exists; replay it now so the listener
+  /// in build() switches tab.
+  void _openPendingDestination() {
+    final pending = ref.read(notificationDestinationProvider);
+    if (pending == null) return;
+    final notifier = ref.read(notificationDestinationProvider.notifier);
+    notifier.state = null;
+    notifier.state = pending;
+  }
+
   static const _tabs = [
     ItinerariesScreen(),
     FavoritesScreen(),

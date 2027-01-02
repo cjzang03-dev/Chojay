@@ -8,6 +8,8 @@ import 'core/config/supabase_client.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_providers.dart';
+import 'features/notifications/data/push_service.dart';
+import 'features/notifications/presentation/push_setup.dart';
 
 void main() {
   // Flutter's default release-mode ErrorWidget.builder renders nothing
@@ -46,6 +48,8 @@ void main() {
     WidgetsFlutterBinding.ensureInitialized();
     if (Env.isConfigured) {
       await initSupabase();
+      // Phone notifications; never throws (the app works without them).
+      await PushService.init();
     }
     runApp(const ProviderScope(child: ChojayApp()));
     started = true;
@@ -102,6 +106,7 @@ class ChojayApp extends ConsumerWidget {
     }
 
     ref.watch(authBootstrapProvider);
+    ref.watch(pushSetupProvider);
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Journey in Bhutan',

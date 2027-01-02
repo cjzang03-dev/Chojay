@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabase_client.dart';
+import '../../notifications/data/push_service.dart';
 
 /// The two ways someone can complete Google sign-in in this app: the
 /// invisible-default tourist path (main app experience) and the separate
@@ -16,8 +17,8 @@ class AuthRepository {
   /// the scheme portion (below) with flutter_web_auth_2 — both must still
   /// be in Supabase's Authentication > URL Configuration > Redirect URLs
   /// allow-list, same as before.
-  static const _nativeRedirectUri = 'com.journeyinbhutan.chojay://login-callback';
-  static const _nativeCallbackScheme = 'com.journeyinbhutan.chojay';
+  static const _nativeRedirectUri = 'com.journeyinbhutan.app://login-callback';
+  static const _nativeCallbackScheme = 'com.journeyinbhutan.app';
 
   /// Survives the full-page reload that web's OAuth redirect causes, so
   /// [AuthBootstrap] can tell which role a brand-new web sign-in was for
@@ -173,6 +174,9 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    // Stop this phone getting this account's notifications first, while
+    // still signed in (the database only lets you remove your own phone).
+    await PushService.unregister();
     await supabase.auth.signOut();
   }
 }
