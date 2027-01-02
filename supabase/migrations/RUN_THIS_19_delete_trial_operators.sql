@@ -11,7 +11,7 @@
 -- ---------------------------------------------------------------------
 -- PART 1 (optional, changes nothing): what will be removed
 -- ---------------------------------------------------------------------
-select p.full_name, u.email, p.role, p.verification_status, p.id
+select p.full_name, u.email, p.user_type, p.verification_status, p.id
 from profiles p join auth.users u on u.id = p.id
 where p.id in ('05b765cf-c502-48d8-93d2-50cc62deda8f',
                'c1a2ea5d-1dcb-4768-8472-33dd10c2f0e3');
@@ -52,7 +52,7 @@ declare
 begin
   -- Safety check: exactly these two trial operators, never Bhutan Visit.
   select count(*) into n from profiles
-  where id = any(trial) and role = 'operator'
+  where id = any(trial) and user_type = 'operator'
     and lower(trim(full_name)) in ('lets travel', 'walk with kinley');
   if n <> 2 then
     raise exception 'Stopped, nothing deleted: expected the 2 trial operators, found %', n;
