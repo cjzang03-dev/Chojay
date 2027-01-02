@@ -193,3 +193,23 @@ What I did:
 | Website PR #129 | Remove the website's duplicate emails | **Open: merge after SQL 21** |
 | App fc1ced5 | A late background error no longer replaces the whole app | Pushed, APK built |
 | App 26204e2 | RUN_THIS_21 (emails, group-chat notifications, admin booking alert) | Pushed: **you run it** |
+
+---
+
+## Update (later on 2 Jan 2027): privacy lock and phone notifications
+
+| Item | Status |
+|---|---|
+| RUN_THIS_21 (emails) | **Run by you.** The live site answers correctly |
+| RUN_THIS_22 (nobody sees anyone else's notifications) | **Run by you.** Check result: 0 other people's notifications visible, 7 own |
+| Website PR #129 (no duplicate emails) | Merged |
+| Website PR #131 (admin bell ignores alerts for others) | Merged |
+| Phone pop-up notifications (Android): app + RUN_THIS_23 + website PR #132 | Built, tested, merged. RUN_THIS_23 run by you, and the live site sees it |
+| App ID changed to `com.journeyinbhutan.app` | Done. New APK on the GitHub "beta" release. Uninstall the old app first |
+| FIREBASE_SERVICE_ACCOUNT in Vercel | Added by you (redeploy once) |
+
+**Still to check on a real phone** (I can't reach Google from my sandbox):
+1. Install the new APK and sign in with Google. This confirms the new Supabase redirect works.
+2. Allow notifications, close the app, and have another account message you. A pop-up should appear within seconds.
+
+**Not included yet:** iPhone (needs an Apple developer account) and website browser pop-ups.
