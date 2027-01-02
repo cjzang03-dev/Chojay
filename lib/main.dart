@@ -36,13 +36,24 @@ void main() {
   // with nothing in the UI to say why. Catching it here guarantees the
   // device always shows the actual error instead of an unexplained black
   // screen.
+  //
+  // The guard stays active for the app's whole life, so once the app is
+  // running, a stray error from a background task (a dropped network
+  // connection, a live-update hiccup) must not replace the entire app with
+  // the startup error screen. After start-up such errors are only logged.
+  var started = false;
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     if (Env.isConfigured) {
       await initSupabase();
     }
     runApp(const ProviderScope(child: ChojayApp()));
+    started = true;
   }, (error, stackTrace) {
+    if (started) {
+      debugPrint('Uncaught error: $error\n$stackTrace');
+      return;
+    }
     runApp(_StartupErrorApp(error: error));
   });
 }
