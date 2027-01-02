@@ -6,6 +6,8 @@
 -- happened on the website or in the app:
 --   * new booking request, booking confirmed / declined / cancelled
 --   * new chat message (at most one email per conversation every 30 minutes)
+--   * new group chat message (this also adds the notification itself, which
+--     group chats didn't have; at most one per group every 30 minutes)
 --   * a guide assigned or requested, a guide joining an operator's team
 --   * admin alerts: new trip request or "Suggest a trip", new direct booking,
 --     package sent for review, ID document to check, payment proof, feedback,
@@ -61,6 +63,70 @@ revoke all on function public.notify_admins_of_booking() from public, anon, auth
 drop trigger if exists notify_admins_of_booking on public.itinerary_bookings;
 create trigger notify_admins_of_booking after insert on public.itinerary_bookings
   for each row execute function public.notify_admins_of_booking();
+
+-- ── 1b. Group chat messages (website) ────────────────────────────────────────
+-- Until now a group message told nobody. Now the other members get a
+-- notification (and so an email), at most one per group every 30 minutes
+-- each, so a busy group doesn't flood anyone.
+create or replace function public.notify_group_of_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_group text;
+  v_sender text;
+  v_title text;
+  r record;
+begin
+  -- Only real members speaking as themselves.
+  if auth.uid() is not null and new.sender_id is distinct from auth.uid() then return null; end if;
+  if not exists (select 1 from public.group_members
+                 where group_id = new.group_id and user_id = new.sender_id) then
+    return null;
+  end if;
+  -- The automatic "… created this group. Welcome!" message: members were
+  -- already told "Added to group".
+  if coalesce(new.content, '') like '% created this group. Welcome!' then return null; end if;
+
+  select coalesce(nullif(trim(to_jsonb(g) ->> 'name'), ''), 'your group') into v_group
+    from public.group_conversations g where g.id = new.group_id;
+  select coalesce(nullif(trim(full_name), ''), 'Someone') into v_sender
+    from public.profiles where id = new.sender_id;
+  v_title := left('New message in ' || coalesce(v_group, 'your group'), 150);
+
+  for r in select distinct m.user_id from public.group_members m
+           where m.group_id = new.group_id and m.user_id is not null
+             and m.user_id is distinct from new.sender_id loop
+    continue when exists (select 1 from public.notifications n
+                          where n.user_id = r.user_id and n.title = v_title
+                            and n.created_at > now() - interval '30 minutes');
+    begin
+      insert into public.notifications (user_id, title, message, type)
+      values (r.user_id, v_title,
+              left(coalesce(v_sender, 'Someone') || ': ' || coalesce(new.content, ''), 160),
+              'message');
+    exception when others then
+      raise warning 'notify_group_of_message: %', sqlerrm;
+    end;
+  end loop;
+  return null;
+exception when others then
+  raise warning 'notify_group_of_message: %', sqlerrm;
+  return null;
+end;
+$$;
+revoke all on function public.notify_group_of_message() from public, anon, authenticated;
+
+do $$
+begin
+  if to_regclass('public.group_messages') is not null then
+    drop trigger if exists notify_group_of_message on public.group_messages;
+    create trigger notify_group_of_message after insert on public.group_messages
+      for each row execute function public.notify_group_of_message();
+  end if;
+end $$;
 
 -- ── 2. Who may cause an email to whom ───────────────────────────────────────
 create or replace function public.notification_email_allowed(p_sender uuid, p_recipient uuid)
@@ -199,8 +265,8 @@ create trigger email_new_notification after insert on public.notifications
 
 commit;
 
--- Check: should show 3 rows (the two triggers and the pg_net extension).
+-- Check: should show 4 rows (three triggers and the pg_net extension).
 select 'trigger' as kind, tgname as name from pg_trigger
-  where tgname in ('email_new_notification', 'notify_admins_of_booking')
+  where tgname in ('email_new_notification', 'notify_admins_of_booking', 'notify_group_of_message')
 union all
 select 'extension', extname from pg_extension where extname = 'pg_net';
