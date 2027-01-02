@@ -56,6 +56,8 @@ class NotificationsRepository {
             value: userId,
           ),
           callback: (payload) {
+            // Never show a notification that isn't addressed to this user.
+            if (userId == null || payload.newRecord['user_id'] != userId) return;
             if (payload.newRecord['type'] == 'message') return; // Chat tab, not the bell
             onInsert(AppNotification.fromJson(payload.newRecord));
           },
