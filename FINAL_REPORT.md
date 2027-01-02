@@ -1,0 +1,195 @@
+# Journey in Bhutan: final full check (2 Jan 2027)
+
+Website: www.journeyinbhutan.com · App: Android (Flutter) · Database: Supabase
+
+This covers four things: what I checked, what works, what doesn't, and what I couldn't check and why. The last section lists what you need to do.
+
+---
+
+## 1. New: email notifications for bookings, cancellations and chats
+
+**Before:** people were told only by the bell inside the website or app. Emails went out for just a few website events. The app sent no emails. Group chat messages told nobody.
+
+**Now** (built, tested, waiting for you to run one script): every notification also goes out by email, whether it happened on the website or in the app.
+
+| Event | Who is told | Bell (web or app) | Email after SQL 21 |
+|---|---|---|---|
+| New booking request | Operator, plus the guide if one was requested | Yes | Yes |
+| Booking confirmed / declined | Traveller | Yes | Yes |
+| Booking cancelled by traveller | Operator | Yes (tested on web and app) | Yes |
+| Chat message (1-to-1) | The other person | Yes | Yes, at most 1 per conversation every 30 min |
+| Group chat message | Other group members | **New** (wasn't there before) | Yes, at most 1 per group every 30 min |
+| Guide assigned to a trip | Guide and traveller | Yes | Yes |
+| Guide asks to join a team / is accepted | Operator / guide | Yes | Yes |
+| "Suggest a trip" / trip request | Admins | Yes ("New trip request") | Yes |
+| New direct booking | Admins | **New** | Yes |
+| Package sent for review, ID document, payment proof, feedback, contact form | Admins | Yes | Yes |
+
+**Safety built in:**
+- An email is only sent between people who are actually connected (a chat, a booking, the same team or group) or to or from an admin. Strangers can't use it to email people.
+- Each notification can be emailed only once, and only within 15 minutes of being created.
+- One account can cause at most 20 emails an hour.
+- Links in emails always stay on journeyinbhutan.com.
+- If email fails, the booking or message is still saved.
+
+**How I tested it:**
+- The database script ran twice on a test copy of the database. All 21 cases passed:
+  - the right people emailed
+  - strangers blocked
+  - duplicates blocked
+  - old notifications skipped
+  - the hourly cap works
+  - saving still works when email is down
+  - visitors and signed-in users can't call the email function directly
+  - group chat: the welcome message is skipped, as are non-members and forged senders
+- The new website route `/api/notification-email` is live. It rejects bad requests correctly. Until you run SQL 21 it answers "could not check", which is expected.
+
+**Phone push notifications and SMS / WhatsApp messages are not possible yet.** They need outside services:
+- Firebase for push
+- an SMS / WhatsApp provider such as Twilio, which costs money per message
+
+You'd have to create those accounts. Once you do, I can connect them.
+
+---
+
+## 2. "Suggest a trip" test
+
+I couldn't send you a real one:
+- It needs a signed-in traveller account. I don't have a working password for the test account.
+- New accounts need email confirmation.
+- My sandbox blocks the Cloudflare captcha.
+
+What I did:
+- **On the live site:** opened Explore, then **Plan My Trip**, filled in the country and budget, and pressed **Send Request**. It correctly sent me to sign in first, and nothing was saved.
+- **On a local copy of the site with simulated accounts:** the same form as a signed-in traveller saved the request. Admins get the "New trip request" notification from the database.
+
+**To test it yourself**, see section 6, steps 1 to 4.
+
+---
+
+## 3. What I checked, and the results
+
+### Website pages (live site)
+- 23 public pages opened on a computer screen and an iPhone-size screen: 46 page loads.
+  - 42 loaded fine.
+  - 4 were deliberate "not found" tests, which correctly show the 404 page.
+- 252 buttons clicked. None caused an error.
+- 15 internal links checked. All work.
+- No page scrolls sideways on phone. No page errors.
+
+### Text (every word on 20 public pages)
+- Spell-checked all of it. I fixed 4 words so the site is consistently British English (merged and live):
+  - honor → honour
+  - organized → organised
+  - Artifacts → Artefacts
+  - tshechus → tsechus
+- Every other flagged word is correct: Bhutanese place names, SDF, Drukair and similar.
+- No stray code words on any page ("undefined", "null", "lorem ipsum" and so on).
+- Every page has a browser title, a search-engine description and one main heading. The Login and Reset-password pages were missing a main heading; fixed and live.
+
+### Images
+- Every image on every page loads, including background images.
+- Every image has a description for screen readers and Google.
+- One home-page image (winter season) was flagged at first. It loads fine when you scroll to it; the flag came from my fast-scrolling test.
+
+### Security (144 checks as a visitor or attacker)
+**Passed:**
+- Private tables can't be read or changed by visitors.
+- Private ID documents can't be downloaded.
+- Admin and owner-only database functions are refused.
+- Emails and phone numbers of users are not exposed.
+- Secret files (.env, .git, config) all return "not found".
+- No secret keys in the website's code.
+- All security headers are present.
+- Forms refuse requests from other websites.
+- Script-injection attempts are not reflected back.
+- http:// redirects to https://.
+
+**Open, by design:** the "itinerary-documents" folder is publicly downloadable. Operators' trip PDFs are meant to be shared, but 2 old trial PDFs are still in it.
+
+**Open, older finding:** a signed-in user can put a fake bell notification into another user's bell (up to 60 an hour).
+- The new email system blocks this from reaching anyone's inbox.
+- The bell itself is still open. I can close it, but it touches every place that creates notifications, so I haven't changed it without your go-ahead.
+
+### Website flows (local copy with simulated accounts, computer and phone)
+- **Traveller** (all passed):
+  - open a trip and all its tabs
+  - save a trip
+  - request a curated trip
+  - book an operator package (an empty form is refused)
+  - ask the operator a question
+  - cancel a booking (asks "are you sure", then tells the operator)
+  - Plan My Trip
+- **Operator** (all passed):
+  - create a package with days
+  - validation on the package form
+  - submit for review
+  - confirm a booking (traveller told)
+  - assign a guide
+  - messages
+- **Guide** (all passed): bookings, messages.
+
+### App
+- Automatic tests: 16 of 16 pass.
+- Code check: 0 errors, 0 warnings (65 minor style tips).
+- The Android build succeeds on GitHub.
+- Every tab and profile item tapped for traveller, operator and guide: 0 errors.
+- Booking request, cancel booking ("Keep it / Cancel request" and the operator is told), chat, feedback, guide calendar and operator "Copy code" all work.
+
+---
+
+## 4. Not working / needs a decision
+
+| # | Item | What to do |
+|---|---|---|
+| 1 | Emails from section 1 are not on yet | Run RUN_THIS_21 (section 6) |
+| 2 | 2 old trial PDFs are publicly downloadable | Delete them in Supabase → Storage → itinerary-documents |
+| 3 | Fake bell notifications possible between signed-in users | Tell me if you want it closed |
+| 4 | The "Verify your identity to book" label, but unverified travellers can still send booking requests (web and app) | Decide: block unverified bookings, or change the wording |
+| 5 | No WhatsApp support number set, so "Contact us" falls back to email | Set it in the admin settings |
+| 6 | No phone push, SMS or WhatsApp notifications | Needs Firebase / an SMS provider account (section 1) |
+| 7 | The Reset-password page's browser tab shows the general site title | Cosmetic; I can fix it if you like |
+
+---
+
+## 5. Not checked, and why
+
+| Item | Why |
+|---|---|
+| Sending a real Suggest a trip, booking or chat on the live site | No working test-account password; new accounts need email confirmation; captcha blocked in my sandbox |
+| Whether emails actually arrive in an inbox | I can't see any inbox, and I can't see whether the email key (RESEND_API_KEY) is set in Vercel |
+| Admin pages while signed in | No admin login |
+| The app on a real Android phone | I test the app's web version in a browser. The APK builds fine, but I can't install it on a phone |
+| Google sign-in, Cloudflare captcha, exchange rates, WhatsApp links, Wikimedia photo-credit links | My sandbox blocks those sites (they work for normal visitors) |
+| Live messages between two real devices at once | Needs two real accounts |
+
+---
+
+## 6. For you to check (in this order)
+
+1. **Run the database script.** Open Supabase → SQL Editor and paste the whole of `supabase/migrations/RUN_THIS_21_email_notifications.sql` (Chojay repo, branch `claude/sweet-wozniak-n0apwp`). Press Run. You should see 4 rows at the bottom: 3 triggers and pg_net.
+2. **Check the email key.** In Vercel → the project → Settings → Environment Variables, make sure **RESEND_API_KEY** exists. In Resend, make sure journeyinbhutan.com is verified.
+3. **Tell me once step 1 is done.** I'll then merge website PR #129. It stops the website's old booking, suggestion and package emails, so nobody gets two. You can also merge it yourself.
+4. **Suggest a trip test.** Sign in with a traveller account (not your admin account) → Explore → **Plan My Trip** → fill in the country and budget → **Send Request**.
+   - **Bell:** your admin bell (website admin page or app) should show "New trip request". This works even today.
+   - **Email:** your admin email should get "New trip request — Journey in Bhutan" within a minute, once steps 1 and 2 are done.
+5. **Chat test.** From a second account, send your account a chat message. An email should arrive within a minute. A second message within 30 minutes won't send another email.
+6. **Phone test.** Install the latest APK from the GitHub "beta" release, sign in, and tap through.
+7. **Tidy up:**
+   - delete the 2 trial PDFs (section 4, item 2)
+   - set the WhatsApp number
+   - decide on the verification wording
+8. **Optional:** send me the test-account password in a safe way, so I can repeat the real-account flows end to end.
+
+---
+
+## What changed today
+
+| Where | Change | Status |
+|---|---|---|
+| Website PR #127 | Edit public profile: operators only; no false "Saved" | Merged, live |
+| Website PR #128 | New email route for notifications | Merged, live (inactive until SQL 21) |
+| Website PR #130 | British spelling; main headings on the sign-in pages | Merged, live |
+| Website PR #129 | Remove the website's duplicate emails | **Open: merge after SQL 21** |
+| App fc1ced5 | A late background error no longer replaces the whole app | Pushed, APK built |
+| App 26204e2 | RUN_THIS_21 (emails, group-chat notifications, admin booking alert) | Pushed: **you run it** |
