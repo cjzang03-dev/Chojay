@@ -213,3 +213,9 @@ What I did:
 2. Allow notifications, close the app, and have another account message you. A pop-up should appear within seconds.
 
 **Not included yet:** iPhone (needs an Apple developer account) and website browser pop-ups.
+
+### Website pop-up notifications (website PR #133), live
+- Signed-in people see a card on their dashboard (admins on the admin overview): **"Get a pop-up for new bookings and messages"**, with **Turn on** and **Not now**.
+- After they allow it, every notification pops up on that device even with the website closed. Tapping it opens Messages or Bookings. Signing out removes the browser.
+- **Works on:** Android phones (Chrome) and computers (Chrome, Edge, Firefox). iPhones only for sites added to the home screen, so email stays the way for iPhone users.
+- **Still to check on a real browser:** my test browser has no push service, so the real Firebase subscription can't run here.
