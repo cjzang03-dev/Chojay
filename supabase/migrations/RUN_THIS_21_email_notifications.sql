@@ -226,7 +226,13 @@ begin
   if not found then
     return;  -- another request claimed it first
   end if;
-  select p.email into v_email from public.profiles p where p.id = n.user_id;
+  -- The profile's email, or else the address they sign in with.
+  select coalesce(nullif(trim(p.email), ''),
+                  (select u.email from auth.users u where u.id = n.user_id))
+    into v_email from public.profiles p where p.id = n.user_id;
+  if v_email is null then
+    select u.email into v_email from auth.users u where u.id = n.user_id;
+  end if;
   if v_email is null or v_email = '' then
     return;
   end if;
