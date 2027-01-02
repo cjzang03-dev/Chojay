@@ -21,7 +21,6 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
     'feature': 'Idea',
     'design': 'Looks & feel',
     'booking': 'Booking',
-    'payment': 'Payment',
     'other': 'Other',
   };
 

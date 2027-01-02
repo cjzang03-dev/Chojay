@@ -280,3 +280,89 @@ All of it is on the test accounts and marked "LIVE TEST" or "TEST ONLY":
 ### Still for you to check
 - **Phone pop-ups:** the test accounts have no phone registered. Install the new APK, sign in, allow notifications and send yourself a message.
 - **Website pop-ups:** turn them on in normal Chrome and send yourself a message. My sandbox browser can't receive push.
+
+## Full re-test (2 Jan 2027, afternoon)
+
+I tested the site and app again as a visitor, a traveller, an operator, a guide and an attacker. I used only the three test accounts. Nothing was written to or sent to Bhutan Visit or any real user.
+
+### Broken or needs you
+
+| # | What | Where | What to do |
+|---|---|---|---|
+| 1 | **Festival dates are all 2026.** It is now 2027, so the festival page and the app calendar show last year's dates. The website says so; the app calendar doesn't explain it. | Website `/festivals`, app Calendar, `events` table | Send me the official 2027 dates (they move with the lunar calendar, so I won't guess them), or add them in Admin. |
+| 2 | **A traveller can still change or cancel a booking the operator already answered**, by calling the database directly. The website and app don't offer this; the database still allows it. Checked again today: direct cancel and price change on a confirmed test booking both went through. | Database | Run `RUN_THIS_24_booking_rules_and_test_cleanup.sql` (updated: it now removes both test group chats). It should end with `booking rule updated` and `0`. |
+
+### Fixed today
+
+- The reset-password page had the general site title in the browser tab. It now says "Reset your password | Journey in Bhutan" (website #135, live).
+- The feedback form offered "Payment issue", but there are no payments. Removed it from the website (live) and from the app (next app build).
+- The group-chat button now says "CREATE GROUP WITH N PEOPLE" (website #134, live).
+
+### Working
+
+**Public website (computer and phone)**
+- All 22 pages open, and unknown pages return a proper 404.
+- All 15 sitemap links work.
+- Every page has one main heading, a title and a description.
+- Every image has a description.
+- No spelling mistakes: the only unusual words are Bhutanese names and brands.
+- Nothing runs off the edge on a phone.
+
+**Festivals page**
+- The dzongkhag filter works for 20 dzongkhags.
+- The month list and calendar open.
+- It shows a note that upcoming dates aren't announced yet.
+
+**Signed in, all tabs for traveller, operator and guide, on computer and phone**
+- Every tab opens with no errors and no failed requests.
+- The Saved tab and the guide's calendar take 2 to 3 seconds to load.
+
+**Live actions**
+- Each of these sent the right person a bell notification and an email, and nobody else:
+  - traveller→operator chat
+  - operator→traveller chat
+  - guide→operator chat
+  - a booking request
+  - operator confirms
+  - operator declines
+  - traveller cancels a waiting request
+  - a group chat
+- The person who sends never gets their own notification.
+
+**Feedback**
+- Sent as the traveller. It saved, and the form shows "Thank you!".
+- An email should be in the admin inbox with the subject "New feedback" and the text "TEST ONLY".
+
+**App (Android build, run in a browser)**
+- All tabs open for all three roles.
+- Operator Confirm works, and the traveller got a notification and an email.
+- Traveller "Cancel request" asks "Keep it / Cancel request" and works, and the operator got a notification and an email.
+- The festival calendar opens. Only exchange rates didn't load, because my test computer can't reach that site; it works on a real phone.
+
+**Attacker checks (50)**
+
+*Pass*
+- A traveller can't see anyone else's messages, bookings, notifications, groups, feedback or phone registrations.
+- They can't read another person's email, phone or ID documents.
+- They can't make themselves admin.
+- They can't approve themselves.
+- They can't book in someone else's name, or create an already-confirmed booking.
+- They can't edit another person's profile.
+- They can't run admin or server functions.
+- They can't list or upload private files.
+- The admin page sends visitors to sign-in and travellers back to their dashboard.
+- Security headers are all set. http goes to https.
+- No hidden files are exposed (.env and .git return 404).
+
+*Known, no change*
+- Someone in a group chat can send another member a bell notification with their own wording, and it emails them. It always shows who really sent it, and it only works between people who already share a chat, booking or team. Fine for now.
+- Files in the itinerary-documents storage can be opened by anyone who already has the exact link. Nobody can list them.
+
+### Test data left from today (test accounts only)
+- Test bookings: all are declined or cancelled.
+- Test messages.
+- Notifications named "LIVE TEST", "APP TEST" and "SECURITY TEST".
+- One "TEST ONLY" feedback.
+- Two test group chats (RUN_THIS_24 removes them).
+
+Nothing belongs to a real user.

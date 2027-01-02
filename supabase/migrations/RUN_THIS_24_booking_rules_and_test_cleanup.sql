@@ -68,18 +68,19 @@ create trigger guard_direct_booking
   before update on public.bookings
   for each row execute function public.guard_direct_booking();
 
--- The test group chat made during the live check (test accounts only).
+-- The test group chats made during the live checks: only groups named
+-- "Test group ..." that the test operator made (test accounts only).
 delete from public.group_messages
   where group_id in (select id from public.group_conversations
-                     where id = '6ce2e5fc-2264-4435-8298-1d2d94e480a0'
-                       and created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05');
+                     where created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05'
+                       and name like 'Test group %');
 delete from public.group_members
   where group_id in (select id from public.group_conversations
-                     where id = '6ce2e5fc-2264-4435-8298-1d2d94e480a0'
-                       and created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05');
+                     where created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05'
+                       and name like 'Test group %');
 delete from public.group_conversations
-  where id = '6ce2e5fc-2264-4435-8298-1d2d94e480a0'
-    and created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05';
+  where created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05'
+    and name like 'Test group %';
 
 -- Self-check, acting as the test traveller on one of their own cancelled test
 -- bookings. Every step must be refused; nothing is kept.
@@ -115,4 +116,5 @@ end $$;
 commit;
 
 select 'booking rule updated' as done,
-       (select count(*) from public.group_conversations where id = '6ce2e5fc-2264-4435-8298-1d2d94e480a0') as test_group_left;
+       (select count(*) from public.group_conversations
+         where created_by = '1dacbd34-6988-4f10-aade-f310cd6c0a05' and name like 'Test group %') as test_groups_left;
