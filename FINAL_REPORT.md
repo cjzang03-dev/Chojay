@@ -219,3 +219,64 @@ What I did:
 - After they allow it, every notification pops up on that device even with the website closed. Tapping it opens Messages or Bookings. Signing out removes the browser.
 - **Works on:** Android phones (Chrome) and computers (Chrome, Edge, Firefox). iPhones only for sites added to the home screen, so email stays the way for iPhone users.
 - **Still to check on a real browser:** my test browser has no push service, so the real Firebase subscription can't run here.
+
+---
+
+## Live check with the three test accounts (2 Jan 2027)
+
+You reset the test accounts' password with SQL (only a scrambled copy was shared). I then signed in as **Test Traveller**, **Test Operator** and **Test Guide** on the live website and in the current app build, and used only those three accounts. Bhutan Visit was never touched.
+
+### Emails: working end to end
+- The trip suggestion sent at 13:22 UTC reached your admin inbox. That confirms the whole path: database, then website, then Resend, then inbox. `RESEND_API_KEY` is set.
+- Every step below also sent its email to the test Gmail inboxes, which are yours.
+
+### Website: every tab, computer and phone sizes
+| Role | Tabs checked | Problems |
+|---|---|---|
+| Traveller | Your Trip, Saved, My Bookings, Messages, Help, bell, festival calendar, profile | None. Saved takes about 3 seconds to load. |
+| Operator | Dashboard (Overview, My Guides), My Packages, Bookings, Messages, bell, calendar, profile, Edit public profile | None |
+| Guide | Overview, Calendar, Bookings, Messages, bell, calendar, profile | None |
+| All roles | Explore, Festivals, How booking works, Operators while signed in | None |
+
+Across 46 extra checks and every tab, there were no page errors, no failed requests, no broken text and no sideways scrolling.
+
+### Real actions between the test accounts
+| Step | Done on | Right person notified | Email sent | Reached anyone else |
+|---|---|---|---|---|
+| Traveller messages operator | website chat | yes | yes | no |
+| Operator replies | website chat | yes | yes | no |
+| Guide messages operator | website chat | yes | yes | no |
+| Traveller sends booking request | same save the operator page does | yes | yes | no |
+| Operator confirms it | website Bookings tab | yes | yes | no |
+| Traveller cancels a waiting request | website My Bookings | yes | yes | no |
+| Operator declines a request | website Bookings tab | yes | yes | no |
+| Operator creates a group and writes in it | website Groups | traveller and guide, not the sender | yes | no |
+| Traveller messages operator | **app** | yes | no, as designed (at most one chat email per conversation every 30 minutes) | no |
+
+**Privacy:** each account tried to read the other two accounts' notifications, and all 6 attempts returned nothing.
+
+### App, current code, live database
+- **Traveller:** Explore, Saved, My trips, Chat and Profile all load. The booking and messages made on the website appear in the app.
+- **Operator:** Packages, Bookings, Guides (team and join code), Chat and Profile all load.
+- **Guide:** Home, Calendar, Bookings, Chat and Profile all load.
+- The only message was "Couldn't load today's rate". That's because my sandbox blocks the exchange-rate service, not an app problem.
+
+### Fixed
+- **Website PR #134 (live):** the group chat create button said "CREATE GROUP WITH 1 MEMBERS" before anyone was added. It now says "CREATE GROUP", then "CREATE GROUP WITH N PEOPLE". The group name box now has a label for screen readers.
+
+### Found, with SQL ready: `RUN_THIS_24_booking_rules_and_test_cleanup.sql`
+- The website and app only let a traveller cancel while a request is waiting. But the database let a traveller cancel a **confirmed** booking by going around the website, without telling the operator.
+- The database also let a traveller change the price, dates or number of travellers on their own booking, which no screen offers.
+- After RUN_THIS_24, a traveller can only edit their travel details and cancel a waiting request. Operators aren't affected.
+- The script also removes the test group chat, and tests itself before keeping any change. I tested it locally, including running it twice.
+
+### Test data left behind
+All of it is on the test accounts and marked "LIVE TEST" or "TEST ONLY":
+- test messages
+- 3 test bookings, now all cancelled or declined
+- their notifications
+- one trip request, "TEST ONLY", which you can delete in Admin → Itineraries
+
+### Still for you to check
+- **Phone pop-ups:** the test accounts have no phone registered. Install the new APK, sign in, allow notifications and send yourself a message.
+- **Website pop-ups:** turn them on in normal Chrome and send yourself a message. My sandbox browser can't receive push.
